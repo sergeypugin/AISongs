@@ -105,19 +105,24 @@ description: "Персональные песни-поздравления на 
           <button class="audio-file" data-audio="{{ song.audio }}" data-start="{% if item.audio.full %}0{% else %}{{ song.fragmentStart }}{% endif %}" aria-pressed="false" aria-label="{% if item.audio.full %}Полная версия{% else %}Фрагмент{% endif %} песни «{{ song.title }}»">
             <span class="file-play"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
             <span class="file-info">
-              <span class="file-name">{{ song.title }}{% if not item.audio.full %} (фрагмент){% endif %}.mp3</span>
-              <span class="file-time">{% if item.audio.full %}{{ item.audio.time }}{% else %}с {{ song.startLabel }}{% endif %}</span>
+              <span class="file-name">{{ song.title }}</span>
+              <span class="file-time">{% if item.audio.full %}полная версия · {{ item.audio.time }}{% else %}фрагмент с {{ song.startLabel }}{% endif %}</span>
             </span>
           </button>
           {%- endif %}
           {%- if item.songRef %}
+          {%- if item.text %}<div class="msg-text">{{ item.text }}</div>{%- endif %}
           <div class="song" data-clamp tabindex="0" role="button" aria-expanded="false"><span class="song-text">{{ songs.byId[item.songRef].lyrics }}</span></div>
+          {%- if item.time %}
+          <div class="msg-meta">
+            <span class="msg-time">{{ item.time }}</span>
+            {%- if outgoing %}
+            <svg class="checks" width="27" height="13" viewBox="0 0 29 13" aria-hidden="true"><path d="M2.4 8.2L5.5 11.3Q6.2 12 6.9 11.3L17.6 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.2L15.1 11.3Q15.8 12 16.5 11.3L27.2 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            {%- endif %}
+          </div>
           {%- endif %}
-          {%- if item.text %}
-          <div class="msg-text">{{ item.text }}</div>
-          {%- endif %}
-          {%- if outgoing %}
-          <svg class="checks" width="17" height="11" viewBox="0 0 19 11" aria-hidden="true"><path d="M1.5 6.5l3 3 5.5-7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 6.5l3 3 5.3-7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          {%- elif item.text %}
+          <div class="msg-text">{{ item.text }}{%- if item.time %}<span class="msg-meta"><span class="msg-time">{{ item.time }}</span>{%- if outgoing %}<svg class="checks" width="27" height="13" viewBox="0 0 29 13" aria-hidden="true"><path d="M2.4 8.2L5.5 11.3Q6.2 12 6.9 11.3L17.6 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.2L15.1 11.3Q15.8 12 16.5 11.3L27.2 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>{%- endif %}</span>{%- endif %}</div>
           {%- endif %}
         </div>
         {%- endif %}
@@ -136,5 +141,5 @@ description: "Персональные песни-поздравления на 
 <section class="section" id="contacts">
   <h2>Контакты</h2>
   <p>Заказы и вопросы — в сообщениях объявления на Авито. Напишите, кому песня и какой повод, — обсудим историю, стиль и сроки.</p>
-  <p><a class="btn btn-primary" href="{{ site.avitoAd }}" rel="noopener">Написать на Авито</a></p>
+  <p><a class="btn btn-primary" href="{{ site.avitoAd }}" target="_blank" rel="noopener">Написать на Авито</a></p>
 </section>
