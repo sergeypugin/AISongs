@@ -1,0 +1,49 @@
+# Contributing: как работать с сайтом
+
+Сайт собран на [Eleventy](https://www.11ty.dev/): исходники в [site/](site/), на выходе сборки -- статика в [dist/](dist/), которая заливается в бакет [Yandex Object Storage](https://center.yandex.cloud/). Подробнее о деплое [в этой заметке](https://github.com/sergeypugin/pugin-group/blob/main/deploy.md).
+
+## Структура
+
+- [site/](site/) -- исходники сайта
+- [site/_includes/base.njk](site/_includes/base.njk) -- общий каркас страниц
+- [site/index.njk](site/index.njk) -- главная страница
+- [site/oferta.md](site/oferta.md) -- текст оферты, правится здесь
+- [eleventy.config.js](eleventy.config.js) -- настройки сборки
+- `dist/` -- готовый сайт, создаётся сборкой, в git не хранится
+
+> [!important]
+> Об URL: все страницы собираются плоскими файлами (`oferta.html`), но URL для клиента -- без расширения (`/oferta`), это делает правило в `eleventy.config.js`. Свой permalink в front-matter писать **не нужно**, разве лишь если страница нестандартная (как `error.njk` с `permalink: /error.html`) -- тогда укажите permalink.
+
+## Разовая установка
+
+1. Проверьте в терминале:
+```bash
+node -v
+npm -v
+```
+2. В корне репы выполните:
+```bash
+npm install
+```
+Команда прочитает `package.json` и скачает Eleventy в `node_modules` (в git она не попадает -- уже прописана в [.gitignore](.gitignore)). Рядом появится [package-lock.json](package-lock.json) -- в git он должен сохраниться, он фиксирует версии.
+
+## Локальная работа
+
+```bash
+npm run dev
+```
+Запускает dev-сервер с живой перезагрузкой на <http://localhost:8080> -- правите файлы, страница в браузере обновляется сама.
+
+```bash
+npm run build
+```
+Собирает сайт в `dist/` -- удобно глянуть результат перед пушем.
+
+## Документация на сборщик сайта
+
+- [Eleventy: обзор и гайды](https://www.11ty.dev/docs/)
+- [Eleventy: конфигурационный файл (там же опции dir)](https://www.11ty.dev/docs/config/)
+- [Eleventy: front-matter и permalink](https://www.11ty.dev/docs/data-frontmatter/)
+- [Eleventy: permalinks](https://www.11ty.dev/docs/permalinks/)
+- [Eleventy: шаблоны Nunjucks](https://www.11ty.dev/docs/languages/nunjucks/)
+- [Nunjucks: полный синтаксис](https://mozilla.github.io/nunjucks/)
