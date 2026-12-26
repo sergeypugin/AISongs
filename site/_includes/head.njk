@@ -1,3 +1,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if title and title != "Песня от души" %}{{ title }} | Песня от души{% else %}Песня от души{% endif %}</title>
+{%- set pageDesc = description or "Персональная песня-поздравление: текст по вашей истории, музыка и голос под настроение и повод" %}
+<meta name="description" content="{{ pageDesc }}">
+{%- if title and title != site.name %}
+{%- set pageTitle = title ~ " | " ~ site.name %}
+{%- else %}
+{%- set pageTitle = site.name %}
+{%- endif %}
+<title>{{ pageTitle }}</title>
+<link rel="canonical" href="{{ site.baseUrl }}{{ page.url }}">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/assets/img/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png">
+<meta property="og:site_name" content="{{ site.name }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ pageTitle }}">
+<meta property="og:description" content="{{ pageDesc }}">
+<meta property="og:url" content="{{ site.baseUrl }}{{ page.url }}">
+<meta property="og:image" content="{{ site.baseUrl }}/assets/img/hero.png">
+<meta property="og:locale" content="ru_RU">
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/blocks.css">

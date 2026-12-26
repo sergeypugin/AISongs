@@ -1,0 +1,24 @@
+:root {
+  --bg: #f5e6c8;
+  --ink: #42301a;
+  --brown: #6c4e26;
+  --camel: #c49e76;
+  --camel-soft: #d8ba92;
+  --tan: #e4c28c;
+  --card: #fdf6ea;
+  --pink: #fad8df;
+  --pink-deep: #f2bfcb;
+  --pink-line: #f0b9c4;
+  --rose: #e8798f;
+  --rose-deep: #c95a72;
+  --rose-ink: #9c3a52;
+  --paper: #ffffff;
+  --on-rose: #ffffff;
+  --gold: #d9a441;
+  --gold-deep: #b8862f;
+  --ok: #1e6b34;
+  --ok-bg: #e7f4ea;
+  --ok-line: #b7ddc0;
+  --font-head: "Comfortaa", sans-serif;
+  --font-body: "Nunito", sans-serif;
+}

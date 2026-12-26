@@ -1,3 +1,14 @@
 <footer class="site-footer">
-  <p>Пугина Светлана, самозанятая. Связь и заказы: <a href="https://vk.ru/id22871472">страница VK</a></p>
+  <div class="container footer-grid">
+    <div class="footer-col">
+      <a class="footer-name" href="/">{{ site.name }}</a>
+      <p>{{ site.author }} · ИНН {{ site.inn }}</p>
+      <p>Вопросы: <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+    </div>
+    <div class="footer-col">
+      <p><a href="/#contacts">Контакты</a></p>
+      <p><a href="{{ site.avitoAd }}" rel="noopener">Заказ на Авито</a></p>
+      <p><a href="/oferta.html">Оферта</a></p>
+    </div>
+  </div>
 </footer>

@@ -1,16 +1,26 @@
 // https://www.11ty.dev/docs/config/ -- конфиг и опции dir
 module.exports = function (eleventyConfig) {
-  // https://www.11ty.dev/docs/permalinks/#remove-trailing-slashes -- URL без расширения
+  // страница name.njk собирается как name/index.html -- статический хостинг
+  // сам отдаёт index.html для каталога /name/, rewrite-правила не нужны.
+  // index.njk остаётся /index.html, error.njk переопределяет permalink сам.
   eleventyConfig.addGlobalData("permalink", () => {
-    return (data) =>
-      `${data.page.filePathStem}.${data.page.outputFileExtension}`;
+    return (data) => {
+      const stem = data.page.filePathStem;
+      if (data.page.outputFileExtension !== "html" || stem.endsWith("/index")) {
+        return `${stem}.${data.page.outputFileExtension}`;
+      }
+      return `${stem}/index.html`;
+    };
   });
 
-  eleventyConfig.addUrlTransform((page) => {
-    if (page.url.endsWith(".html")) {
-      return page.url.slice(0, -1 * ".html".length);
-    }
-  });
+  eleventyConfig.addPassthroughCopy({ "site/assets": "assets" });
+  eleventyConfig.addPassthroughCopy({ "site/robots.txt": "robots.txt" });
+  eleventyConfig.addPassthroughCopy("songs/**/*.mp3");
+  eleventyConfig.addPassthroughCopy("songs/**/*.png");
+  eleventyConfig.addPassthroughCopy("songs/**/*.webp");
+  eleventyConfig.addPassthroughCopy("songs/**/*.svg");
+
+  eleventyConfig.addFilter("tojson", (value) => JSON.stringify(value).replace(/</g, "\\u003c"));
 
   return {
     dir: {

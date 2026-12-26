@@ -1,8 +1,6 @@
 # https://rumdl.dev/global-settings
 
 [global]
-# в отличие от PuginScript -- док много, кэш оправдан; rumdl создаёт свой .gitignore внутри кэша
-cache = true
 disable = [
     "MD007", # проверяет положение маркеров вложенных ненумерованных списков, а не корректность дерева
     "MD013", # ограничивает строки 80 символами; переносом занимается редактор
@@ -13,3 +11,11 @@ disable = [
 
 [MD073]
 enabled = true
+
+[MD025]
+# frontmatter title не считается заголовком H1: в oferta.md H1 нужен на странице
+front_matter_title = ""
+
+[per-file-ignores]
+# тексты песен -- стихи без заголовков, H1 в начале не нужен
+"songs/**/lyrics.md" = ["MD041"]

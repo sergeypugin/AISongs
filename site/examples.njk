@@ -1,0 +1,36 @@
+---
+layout: base.njk
+title: Примеры песен
+description: "Примеры персональных песен: послушайте фрагменты и прочитайте тексты песен, написанных по историям заказчиков"
+---
+
+<section class="section examples-page">
+    <h1>Примеры песен</h1>
+    <p class="section-note">Послушайте песни и откройте текст, если хотите следить за словами. Все примеры созданы по историям заказчиков.</p>
+    <div class="examples-list">
+      {%- for song in songs.all %}
+      <article class="example-card" id="{{ song.id }}">
+        <div class="example-card-head">
+          <div>
+            <h2>{{ song.title }}</h2>
+            <p class="example-who">{{ song.who }}</p>
+          </div>
+          <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <p class="muted">Фрагмент с {{ song.startLabel }}</p>
+        <details class="lyrics-details" name="lyrics">
+          <summary>Текст песни</summary>
+          <div class="lyrics">
+            {%- for line in song.sync %}
+            {%- if line.gap %}<br>{% endif -%}
+            {{ line.text }}<br>
+            {%- endfor %}
+          </div>
+        </details>
+      </article>
+      {%- endfor %}
+    </div>
+    <p class="examples-back"><a class="btn-text" href="/">На главную</a></p>
+  </section>

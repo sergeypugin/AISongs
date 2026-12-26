@@ -1,0 +1,9 @@
+{
+  "id": "vinscan-kod-nadezhnosti",
+  "title": "VinScan. Код надёжности",
+  "who": "Для корпоратива",
+  "featured": true,
+  "order": 4,
+  "fragmentStart": 55,
+  "accent": "#1d6fb8"
+}

@@ -2,7 +2,28 @@
 title: Страница не найдена
 layout: base.njk
 permalink: /error.html
+description: Страница не найдена
 ---
 
-<h1>404 -- страница не найдена</h1>
-<p>Такой страницы на сайте нет. Вернитесь на <a href="/">главную</a>.</p>
+<section class="hero error-page">
+  <div class="hero-text">
+    <h1>Такой страницы нет</h1>
+    <p class="lead">Похоже, адрес устарел или в нём опечатка. Зато песня по вашей истории ещё никого не подводила.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/">На главную</a>
+      <a class="btn-text" href="/oferta.html">Читать оферту</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Статический хостинг отдаёт эту страницу по любому несуществующему пути,
+  // оставляя исходный адрес в адресной строке. Пробуем добавить слеш:
+  // /examples -> /examples/ (на каталог без слеша хостинг может не ответить).
+  (function () {
+    var path = window.location.pathname;
+    if (!path.endsWith("/") && path !== "/error.html") {
+      window.location.replace(path + "/");
+    }
+  })();
+</script>

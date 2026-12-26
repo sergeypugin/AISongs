@@ -1,10 +1,140 @@
 ---
 layout: base.njk
 title: Песня от души
+description: "Персональные песни-поздравления на заказ: текст по вашей истории, музыка и голос под повод. Примеры, цена и как заказать"
 ---
 
 <section class="hero">
-  <h1>Песня от души</h1>
-  <p class="lead">Персональная песня-поздравление: текст пишется по вашей истории, музыка и голос подбираются под настроение. Сайт в разработке, пока подробности -- в <a href="/oferta">оферте</a>.</p>
-  <p class="price">Полная песня с текстом и демо-прослушиванием -- 1 000 руб.</p>
+  <div class="hero-text">
+    <h1>{{ site.tagline }}</h1>
+    <p class="lead">Текст по вашей истории, музыка и голос под настроение и повод</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#contacts">Заказать песню</a>
+      <a class="btn-text" href="#demo">Послушать примеры</a>
+    </div>
+    <p class="price-hint">Цена — {{ site.price }}, {{ site.priceNote }}</p>
+  </div>
+  <div class="hero-photo">
+    <img src="/assets/img/hero.webp" alt="Подарок с золотой лентой" width="687" height="1031">
+  </div>
+</section>
+
+<section class="section" id="demo">
+  <h2>Примеры песен</h2>
+  {%- if songs.all.length %}
+  <div class="ribbon" data-ribbon>
+    <div class="ribbon-track">
+      {%- for song in songs.all %}
+      <article class="card">
+        <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+        </button>
+        <div class="who">{{ song.who }}</div>
+        <div class="muted">фрагмент с {{ song.startLabel }}</div>
+      </article>
+      {%- endfor %}
+    </div>
+    {%- if songs.all.length > 1 %}
+    <div class="ribbon-nav">
+      <button class="ribbon-arrow" data-prev aria-label="Предыдущие примеры">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="ribbon-dots">
+        {%- for song in songs.all %}
+        <button class="ribbon-dot" aria-label="Пример {{ loop.index }}"></button>
+        {%- endfor %}
+      </div>
+      <button class="ribbon-arrow" data-next aria-label="Следующие примеры">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    {%- endif %}
+  </div>
+  <p class="section-note"><a class="btn-text" href="/examples/">Все примеры и тексты песен</a></p>
+  {%- else %}
+  <p class="section-note">Примеры скоро появятся</p>
+  {%- endif %}
+</section>
+
+<section class="section" id="how">
+  <h2>Как заказать</h2>
+  <div class="order-demo">
+    <div class="order-side">
+      <div class="steps">
+        <div class="step">
+          <span class="num">1</span>
+          <h3>Расскажете историю</h3>
+          <p>Кому песня, повод, что пожелать — в свободной форме</p>
+        </div>
+        <div class="step">
+          <span class="num">2</span>
+          <h3>Согласуем текст</h3>
+          <p>Пришлю черновой текст, два круга правок включены</p>
+        </div>
+        <div class="step">
+          <span class="num">3</span>
+          <h3>Выберете демо</h3>
+          <p>Фрагмент с этой музыкой и голосом на одобрение</p>
+        </div>
+        <div class="step">
+          <span class="num">4</span>
+          <h3>Получите песню</h3>
+          <p>Файл mp3 полного звучания — на день праздника</p>
+        </div>
+      </div>
+      <p class="order-note">По реальному заказу «Свет Академии 2027». Обычные слова клиента превращаются в строчки песни — вам не нужно самому подбирать слова.</p>
+      <p class="order-note">{{ dialog.note | capitalize }}.</p>
+    </div>
+    <div class="chat-window" data-chat>
+      <div class="chat-head">
+        <div class="avatar">С</div>
+        <div>
+          <div class="name">Светлана</div>
+          <div class="status">онлайн</div>
+        </div>
+      </div>
+      <div class="chat-body">
+        {%- for item in dialog.items %}
+        {%- if item.side == "bank" %}
+        <div class="bank-line"><span class="pill">{{ item.text }}</span></div>
+        {%- else %}
+        {%- set outgoing = item.side == "us" %}
+        <div class="bubble {{ item.side }}">
+          {%- if item.audio %}
+          {%- set song = songs.byId[item.audio.song] %}
+          <button class="audio-file" data-audio="{{ song.audio }}" data-start="{% if item.audio.full %}0{% else %}{{ song.fragmentStart }}{% endif %}" aria-pressed="false" aria-label="{% if item.audio.full %}Полная версия{% else %}Фрагмент{% endif %} песни «{{ song.title }}»">
+            <span class="file-play"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            <span class="file-info">
+              <span class="file-name">{{ song.title }}{% if not item.audio.full %} (фрагмент){% endif %}.mp3</span>
+              <span class="file-time">{% if item.audio.full %}{{ item.audio.time }}{% else %}с {{ song.startLabel }}{% endif %}</span>
+            </span>
+          </button>
+          {%- endif %}
+          {%- if item.songRef %}
+          <div class="song" data-clamp tabindex="0" role="button" aria-expanded="false"><span class="song-text">{{ songs.byId[item.songRef].lyrics }}</span></div>
+          {%- endif %}
+          {%- if item.text %}
+          <div class="msg-text">{{ item.text }}</div>
+          {%- endif %}
+          {%- if outgoing %}
+          <svg class="checks" width="17" height="11" viewBox="0 0 19 11" aria-hidden="true"><path d="M1.5 6.5l3 3 5.5-7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 6.5l3 3 5.3-7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          {%- endif %}
+        </div>
+        {%- endif %}
+        {%- endfor %}
+      </div>
+      <div class="chat-input" role="presentation">
+        <span class="chat-icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.9l8.5-8.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="chat-input-field">Сообщение...</span>
+        <span class="chat-icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 9.5h.01M15 9.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+        <span class="chat-icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="contacts">
+  <h2>Контакты</h2>
+  <p>Заказы и вопросы — в сообщениях объявления на Авито. Напишите, кому песня и какой повод, — обсудим историю, стиль и сроки.</p>
+  <p><a class="btn btn-primary" href="{{ site.avitoAd }}" rel="noopener">Написать на Авито</a></p>
 </section>

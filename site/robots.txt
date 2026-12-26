@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pesnya-ot-dushi.ru/sitemap.xml
