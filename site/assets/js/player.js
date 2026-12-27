@@ -23,6 +23,13 @@ import { applyCoverColors } from "./player-colors.js";
   const FALLBACK_COVER = "/assets/img/hero.webp";
   const LAST_KEY = "player-last";
   const MODES_KEY = "player-modes";
+  // подписи режимов: тултипы кнопок и тосты берут строки отсюда
+  const MODE_LABELS = {
+    repeat: { off: "Без повтора", all: "Повтор очереди", one: "Повтор трека" },
+    shuffle: { on: "Случайный порядок", off: "По порядку" },
+    // тултип шаффла показывает режим, который включится по клику
+    shuffleTip: { on: "По порядку", off: "Случайный порядок" }
+  };
 
   const titles = Array.from(shell.querySelectorAll("[data-player-title]"));
   const whoEl = shell.querySelector("[data-player-who]");
@@ -170,6 +177,10 @@ import { applyCoverColors } from "./player-colors.js";
     clearTimers();
     if (audio) {
       audio.pause();
+      // сброс src освобождает ресурс трека; запоздалые события старого
+      // элемента отсечены guard-ами if (audio === el)
+      audio.removeAttribute("src");
+      audio.load();
       audio = null;
     }
     renderChips(false);
@@ -263,6 +274,8 @@ import { applyCoverColors } from "./player-colors.js";
     });
   }
 
+  // song-audio-stop на паузе сознательно не эмитится: лента возобновляет
+  // автолистание только на полном конце трека
   function pause() {
     if (!audio) return;
     audio.pause();
@@ -296,16 +309,17 @@ import { applyCoverColors } from "./player-colors.js";
     if (queue.isRendered()) queue.render(currentSrc);
   }
 
-  function play(src, start, auto, nextTab) {
+  function play(src, start, auto, nextTab, force) {
     const song = bySrc.get(src);
     if (!song) return;
     restored = null;
 
     // Повторный клик по тому же чипу -- пауза/продолжить; клик по другому
     // чипу того же файла (фрагмент или полная версия) -- перезапуск
-    // с новой позиции.
+    // с новой позиции; force -- рестарт того же трека: Next/Prev и свайп
+    // при каталоге из одной песни возвращают соседа, равный текущему.
     if (src === currentSrc) {
-      if (start === startAt) {
+      if (start === startAt && !force) {
         if (paused) resume();
         else pause();
         return;
@@ -419,7 +433,7 @@ import { applyCoverColors } from "./player-colors.js";
     } else if (shuffleOn && delta < 0 && history.length) {
       history.pop();
     }
-    play(song.audio, 0, auto);
+    play(song.audio, 0, auto, null, song.audio === currentSrc);
   }
 
   function step(delta, auto) {
@@ -458,12 +472,12 @@ import { applyCoverColors } from "./player-colors.js";
   function syncModes() {
     repeatBtns.forEach(function (btn) {
       btn.dataset.mode = repeatMode;
-      btn.dataset.tip = repeatMode === "all" ? "Повтор очереди" : repeatMode === "one" ? "Повтор трека" : "Без повтора";
+      btn.dataset.tip = MODE_LABELS.repeat[repeatMode];
       btn.setAttribute("aria-pressed", repeatMode !== "off" ? "true" : "false");
     });
     shuffleBtns.forEach(function (btn) {
       btn.dataset.on = shuffleOn ? "true" : "false";
-      btn.dataset.tip = shuffleOn ? "По порядку" : "Случайный порядок";
+      btn.dataset.tip = shuffleOn ? MODE_LABELS.shuffleTip.on : MODE_LABELS.shuffleTip.off;
       btn.setAttribute("aria-pressed", shuffleOn ? "true" : "false");
     });
   }
@@ -472,7 +486,7 @@ import { applyCoverColors } from "./player-colors.js";
     repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
     syncModes();
     saveModes();
-    showToast(repeatMode === "all" ? "Повтор очереди" : repeatMode === "one" ? "Повтор трека" : "Без повтора");
+    showToast(MODE_LABELS.repeat[repeatMode]);
   }
 
   repeatBtns.forEach(function (btn) {
@@ -484,7 +498,7 @@ import { applyCoverColors } from "./player-colors.js";
       shuffleOn = !shuffleOn;
       syncModes();
       saveModes();
-      showToast(shuffleOn ? "Случайный порядок" : "По порядку");
+      showToast(shuffleOn ? MODE_LABELS.shuffle.on : MODE_LABELS.shuffle.off);
     });
   });
 
@@ -511,9 +525,7 @@ import { applyCoverColors } from "./player-colors.js";
 
     const close = event.target.closest("[data-player-close]");
     if (close) {
-      stop();
-      shell.classList.remove("open");
-      shell.classList.remove("on");
+      finish();
       return;
     }
 
@@ -526,7 +538,7 @@ import { applyCoverColors } from "./player-colors.js";
 
     const mini = event.target.closest("[data-player-minibar]");
     if (mini) {
-      if (!event.target.closest("[data-player-toggle], [data-player-grip], .player-hover")) expand();
+      if (!event.target.closest("[data-player-toggle], [data-player-grip], [data-player-hover-row]")) expand();
       return;
     }
 
@@ -592,17 +604,22 @@ import { applyCoverColors } from "./player-colors.js";
 
   barEl.addEventListener("pointerdown", function (event) {
     if (!audio) return;
-    barEl.setPointerCapture(event.pointerId);
+    const pid = event.pointerId;
+    barEl.setPointerCapture(pid);
     seekTo(event.clientX);
     function onMove(moveEvent) {
+      if (moveEvent.pointerId !== pid) return;
       seekTo(moveEvent.clientX);
     }
-    function onUp() {
+    function onUp(upEvent) {
+      if (upEvent.pointerId !== pid) return;
       barEl.removeEventListener("pointermove", onMove);
       barEl.removeEventListener("pointerup", onUp);
+      barEl.removeEventListener("pointercancel", onUp);
     }
     barEl.addEventListener("pointermove", onMove);
     barEl.addEventListener("pointerup", onUp);
+    barEl.addEventListener("pointercancel", onUp);
   });
 
   barEl.addEventListener("keydown", function (event) {

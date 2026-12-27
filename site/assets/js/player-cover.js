@@ -26,6 +26,7 @@ export function createCover(box, img, options) {
   let startX = 0;
   let startT = 0;
   let dx = 0;
+  let pid = 0;
   let neighbor = null;
   let neighborCover = "";
   let pending = null;
@@ -102,11 +103,12 @@ export function createCover(box, img, options) {
     pending = null;
     startX = event.clientX;
     startT = performance.now();
-    box.setPointerCapture(event.pointerId);
+    pid = event.pointerId;
+    box.setPointerCapture(pid);
   });
 
   box.addEventListener("pointermove", function (event) {
-    if (mode !== "drag") return;
+    if (mode !== "drag" || event.pointerId !== pid) return;
     const raw = event.clientX - startX;
     if (!dir) {
       if (Math.abs(raw) < 8) return;
@@ -129,15 +131,15 @@ export function createCover(box, img, options) {
     ghost.style.transform = "translateX(" + (offsetFor(dir) + dx) + "px)";
   });
 
-  box.addEventListener("pointerup", function () {
-    if (mode !== "drag") return;
+  box.addEventListener("pointerup", function (event) {
+    if (mode !== "drag" || event.pointerId !== pid) return;
     const elapsed = performance.now() - startT;
     const commit = neighbor && (Math.abs(dx) >= THRESHOLD || (Math.abs(dx) >= 20 && elapsed < 220));
     settle(commit);
   });
 
-  box.addEventListener("pointercancel", function () {
-    if (mode !== "drag") return;
+  box.addEventListener("pointercancel", function (event) {
+    if (mode !== "drag" || event.pointerId !== pid) return;
     settle(false);
   });
 

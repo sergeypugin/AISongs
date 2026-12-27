@@ -88,7 +88,12 @@ export function createQueue(queueEl, songs, options) {
       }
       const probe = new Audio();
       probe.preload = "metadata";
+      let finished = false;
+      let timer = 0;
       const done = function () {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
         if (Number.isFinite(probe.duration) && probe.duration > 0) {
           durations.set(song.audio, probe.duration);
         }
@@ -99,6 +104,8 @@ export function createQueue(queueEl, songs, options) {
       };
       probe.addEventListener("loadedmetadata", done, { once: true });
       probe.addEventListener("error", done, { once: true });
+      // зависший запрос не должен навсегда блокировать цепочку дозагрузки
+      timer = setTimeout(done, 5000);
       probe.src = song.audio;
     }
     next();

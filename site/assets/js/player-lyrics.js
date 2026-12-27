@@ -57,8 +57,8 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
     const audio = getAudio();
     if (!line || !audio) return;
     const start = Number(line.dataset.start);
-    if (!Number.isFinite(start)) return;
-    audio.currentTime = Math.min(start, Math.max(0, (Number.isFinite(audio.duration) ? audio.duration : 0) - 0.05));
+    if (!Number.isFinite(start) || !Number.isFinite(audio.duration)) return;
+    audio.currentTime = Math.min(start, Math.max(0, audio.duration - 0.05));
     update();
     if (onSeek) onSeek();
   });

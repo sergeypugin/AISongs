@@ -21,6 +21,13 @@ export function applyCoverColors(src) {
     document.documentElement.style.setProperty("--player-img-top", averageRows(data, grid, 0, 4));
     document.documentElement.style.setProperty("--player-img-bottom", averageRows(data, grid, 6, 10));
   };
+  // битая обложка: сброс переменных возвращает цвета к fallback --brown из CSS
+  img.onerror = function () {
+    // token отбрасывает запоздалый onerror обложки предыдущего трека
+    if (current !== token) return;
+    document.documentElement.style.removeProperty("--player-img-top");
+    document.documentElement.style.removeProperty("--player-img-bottom");
+  };
   img.src = src;
 }
 

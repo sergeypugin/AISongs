@@ -36,6 +36,7 @@
   function render() {
     if (!cards.length) return;
     index = Math.max(0, Math.min(pages() - 1, index));
+    // шаг = ширина карточки + gap 12px из blocks.css (.ribbon-track), менять синхронно
     const distance = cards[0].getBoundingClientRect().width + 12;
     track.style.transform = "translateX(" + (-index * distance) + "px)";
 

@@ -98,7 +98,7 @@ export function createPosition(shell, grip, windowGrip) {
   } catch {
     saved = null;
   }
-  if (saved && Number.isFinite(saved.b) && !isMobile()) placeBar(saved);
+  if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.b) && !isMobile()) placeBar(saved);
   else placeBar(defaultBarPos());
 
   // окно таскает отдельно от бара и помнит свое место между визитами
@@ -107,7 +107,7 @@ export function createPosition(shell, grip, windowGrip) {
   } catch {
     saved = null;
   }
-  if (saved && Number.isFinite(saved.b)) winPos = { x: saved.x, b: saved.b };
+  if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.b)) winPos = { x: saved.x, b: saved.b };
 
   window.addEventListener("resize", function () {
     if (shell.classList.contains("open")) expandPlace();
@@ -122,9 +122,11 @@ export function createPosition(shell, grip, windowGrip) {
     const dx = event.clientX - rect.left;
     const startB = viewSize().h - rect.bottom;
     const startY = event.clientY;
+    let moved = false;
     grip.setPointerCapture(event.pointerId);
     shell.classList.add("dragging");
     function onMove(moveEvent) {
+      moved = true;
       placeBar({
         x: moveEvent.clientX - dx,
         b: startB - (moveEvent.clientY - startY)
@@ -135,11 +137,14 @@ export function createPosition(shell, grip, windowGrip) {
       grip.removeEventListener("pointerup", onUp);
       grip.removeEventListener("pointercancel", onUp);
       shell.classList.remove("dragging");
-      // панель -- один объект: бар перетащили -- позиция окна забыта,
-      // развернутое окно центрируется от нового места бара
-      winPos = null;
+      // панель -- один объект: бар реально перетащили -- позиция окна
+      // забыта, развернутое окно центрируется от нового места бара;
+      // клик по грипу без движения место окна хранит
       try {
-        localStorage.removeItem(WIN_KEY);
+        if (moved) {
+          winPos = null;
+          localStorage.removeItem(WIN_KEY);
+        }
         localStorage.setItem(POS_KEY, JSON.stringify(barPos));
       } catch {
         /* приватный режим -- переживем */
@@ -150,8 +155,9 @@ export function createPosition(shell, grip, windowGrip) {
     grip.addEventListener("pointercancel", onUp);
   });
 
-  // перетаскивание развернутого окна за верхнюю хваталку: позиция окна
-  // живет отдельно от бара, при сворачивании бар возвращается на свое место
+  // перетаскивание развернутого окна за верхнюю хваталку: у окна свое
+  // сохраненное место (player-pos-open), но панель -- один объект:
+  // после драга окна бар наследует его место при сворачивании
   windowGrip.addEventListener("pointerdown", function (event) {
     if (event.pointerType === "touch") return;
     if (!shell.classList.contains("open")) return;
