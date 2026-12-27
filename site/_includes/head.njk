@@ -3,7 +3,7 @@
 {%- set pageDesc = description or "Персональная песня-поздравление: текст по вашей истории, музыка и голос под настроение и повод" %}
 <meta name="description" content="{{ pageDesc }}">
 {%- if noindex %}
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex">
 {%- endif %}
 {%- if title and title != site.name %}
 {%- set pageTitle = title ~ " | " ~ site.name %}
