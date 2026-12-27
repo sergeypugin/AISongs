@@ -1,0 +1,189 @@
+/* Компактный бар панели: ряд музыки (пауза слева, название, время),
+   при наведении -- грип для перетаскивания и ряд режимов. Грип и ряд
+   живут над основным рядом и обрезаются, пока панель не подросла
+   (рост панели по hover -- в player.css) */
+
+.player-minibar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 200ms ease-out 160ms;
+}
+
+.player.open .player-minibar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 140ms ease-out, visibility 0s 140ms;
+}
+
+.player-grip {
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-night-dim);
+  cursor: grab;
+  touch-action: none;
+}
+
+.player-grip:active {
+  cursor: grabbing;
+}
+
+.player-hover {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+
+.player-hbtn {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--on-night-dim);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: color 150ms ease-out;
+}
+
+.player-hbtn:hover {
+  color: var(--on-night);
+}
+
+.player-hbtn[aria-pressed="true"] {
+  color: var(--on-night);
+}
+
+/* подсказка при наведении: всплывает под кнопкой, поверх ряда музыки
+   (над кнопкой нельзя -- панель обрезается overflow: clip по верхней грани);
+   у крайних кнопок выравнивание по краю ряда, чтобы не обрезаться */
+
+.player-hbtn::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brown);
+  color: var(--on-night);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+.player-hbtn:hover::after {
+  opacity: 1;
+  transition-delay: 450ms;
+}
+
+.player-hover .player-hbtn:first-child::after {
+  left: 0;
+  transform: none;
+}
+
+.player-hover .player-hbtn:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* repeat/shuffle в hover-ряду -- заливные иконки без fill в разметке;
+   точечно по классам, чтобы не задеть stroke-иконки соседних кнопок */
+
+.player-hbtn .icon-repeat,
+.player-hbtn .icon-repeat-all,
+.player-hbtn .icon-repeat-one,
+.player-hbtn .icon-shuffle,
+.player-hbtn .icon-shuffle-on {
+  fill: currentColor;
+}
+
+.player-mini-row {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.player-mini-row .player-toggle {
+  width: 48px;
+  height: 48px;
+}
+
+.player-mini-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-mini-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-mini-time {
+  font-size: 12px;
+  color: var(--on-night-dim);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* полоса проигрывания -- по нижнему краю бара */
+
+.player-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--on-night-line);
+  transition: opacity 150ms ease-out;
+}
+
+.player.open .player-strip {
+  opacity: 0;
+}
+
+.player-mini-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 0%;
+  background: var(--on-night);
+}
+
+/* на тач-устройствах hover-слои недоступны: грип и ряд режимов скрыты,
+   режимы доступны в развернутом окне */
+
+@media (hover: none) {
+  .player-grip,
+  .player-hover {
+    display: none;
+  }
+}

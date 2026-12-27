@@ -1,6 +1,16 @@
-// Единый плеер: кнопки-чипы (карточки, чат, примеры) и плавающая панель
-// управляют одним воспроизведением. Панель -- один элемент: компактный бар
-// разворачивается в большое окно и сжимается обратно (классы on/open).
+// Ядро плеера: кнопки-чипы (карточки, чат, примеры) и плавающая панель
+// управляют одним воспроизведением. Панель -- один элемент: бар (можно
+// перетащить за грип) разворачивается в окно с вкладками
+// «О треке / Текст / Очередь» (классы on/open). Последний трек и позиция
+// живут в localStorage: при возвращении бар ждет на паузе и продолжает
+// с того же места. Слои -- в модулях рядом: player-position.js,
+// player-queue.js, player-lyrics.js, player-colors.js.
+
+import { createPosition } from "./player-position.js";
+import { createQueue } from "./player-queue.js";
+import { createLyrics } from "./player-lyrics.js";
+import { applyCoverColors } from "./player-colors.js";
+
 (function () {
   const dataEl = document.getElementById("songs-data");
   const shell = document.querySelector("[data-player]");
@@ -9,9 +19,13 @@
   const songs = JSON.parse(dataEl.textContent);
   const bySrc = new Map(songs.map((song) => [song.audio, song]));
 
-  const coverEl = shell.querySelector("[data-player-cover]");
+  const FALLBACK_COVER = "/assets/img/hero.webp";
+  const LAST_KEY = "player-last";
+  const MODES_KEY = "player-modes";
+
   const titles = Array.from(shell.querySelectorAll("[data-player-title]"));
   const whoEl = shell.querySelector("[data-player-who]");
+  const coverEl = shell.querySelector("[data-player-cover]");
   const fills = Array.from(shell.querySelectorAll("[data-player-fill]"));
   const toggles = Array.from(shell.querySelectorAll("[data-player-toggle]"));
   const currentEl = shell.querySelector("[data-player-current]");
@@ -21,6 +35,15 @@
   const lyricsEl = shell.querySelector("[data-player-lyrics]");
   const toastEl = shell.querySelector("[data-player-toast]");
   const minibar = shell.querySelector("[data-player-minibar]");
+  const grip = shell.querySelector("[data-player-grip]");
+  const queueEl = shell.querySelector("[data-player-queue]");
+  const tabs = Array.from(shell.querySelectorAll("[data-player-tab]"));
+  const stages = Array.from(shell.querySelectorAll("[data-player-stage]"));
+  const repeatBtns = Array.from(shell.querySelectorAll("[data-player-repeat]"));
+  const shuffleBtns = Array.from(shell.querySelectorAll("[data-player-shuffle]"));
+  const queueBtns = Array.from(shell.querySelectorAll("[data-player-queue-open]"));
+  const expandBtns = Array.from(shell.querySelectorAll("[data-player-expand]"));
+  const lyricsBtns = Array.from(shell.querySelectorAll("[data-player-lyrics-open]"));
 
   let audio = null;
   let currentSrc = null;
@@ -31,9 +54,9 @@
   let shuffleOn = false;
   let history = [];
   let toastTimer = null;
-  let colorsToken = 0;
-  let activeLine = null;
   let seeked = false;
+  let restored = null; // {src, time} -- трек и позиция с прошлого визита
+  let saveCounter = 0;
 
   // контракт для ribbon.js: события song-audio-start и song-audio-stop
   function emit(name) {
@@ -44,6 +67,22 @@
     const s = Math.max(0, Math.ceil(value));
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
+
+  const position = createPosition(shell, grip);
+
+  const queue = createQueue(queueEl, songs, {
+    fallbackCover: FALLBACK_COVER,
+    formatTime: formatTime,
+    onPick: function (song) {
+      play(song.audio, 0, false, "queue");
+    }
+  });
+
+  const lyrics = createLyrics(lyricsEl, shell, function () {
+    return audio;
+  }, function () {
+    renderProgress();
+  });
 
   function clearTimers() {
     if (progressTimer) {
@@ -79,16 +118,24 @@
   function progressTick() {
     if (!audio || paused) return;
     renderProgress();
-    updateKaraoke();
+    lyrics.update();
+    // позицию для «продолжить с места» сохраняем примерно раз в 5 секунд
+    saveCounter += 1;
+    if (saveCounter >= 20) {
+      saveCounter = 0;
+      savePosition();
+    }
   }
 
   function expand() {
+    position.expandPlace();
     shell.classList.add("open");
-    updateKaraoke();
+    lyrics.update();
   }
 
   function collapse() {
     shell.classList.remove("open");
+    position.placeHome();
   }
 
   // Естественное завершение очереди: прячем панель целиком
@@ -99,6 +146,7 @@
   }
 
   function stop() {
+    savePosition();
     const wasPlaying = Boolean(audio);
     clearTimers();
     if (audio) {
@@ -114,6 +162,80 @@
     if (wasPlaying) emit("stop");
   }
 
+  // последний трек и позиция -- для «вернулся, а плеер ждет на паузе»
+  function savePosition() {
+    if (!audio || !currentSrc) return;
+    let time = audio.currentTime || 0;
+    if (Number.isFinite(audio.duration) && audio.duration > 0 && time > audio.duration - 2) time = 0;
+    try {
+      localStorage.setItem(LAST_KEY, JSON.stringify({ src: currentSrc, time: time }));
+    } catch (err) {
+      /* приватный режим -- переживем */
+    }
+  }
+
+  // режимы живут между визитами отдельно от трека: человек не должен
+  // выставлять повтор и рандом заново на каждой странице
+  function saveModes() {
+    try {
+      localStorage.setItem(MODES_KEY, JSON.stringify({ repeat: repeatMode, shuffle: shuffleOn }));
+    } catch (err) {
+      /* приватный режим -- переживем */
+    }
+  }
+
+  function restoreModes() {
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(MODES_KEY));
+    } catch (err) {
+      saved = null;
+    }
+    if (saved && (saved.repeat === "off" || saved.repeat === "all" || saved.repeat === "one")) {
+      repeatMode = saved.repeat;
+    }
+    if (saved && typeof saved.shuffle === "boolean") {
+      shuffleOn = saved.shuffle;
+    }
+    syncModes();
+  }
+
+  function restoreLast() {
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(LAST_KEY));
+    } catch (err) {
+      saved = null;
+    }
+    if (!saved || !saved.src) return;
+    const song = bySrc.get(saved.src);
+    if (!song) return;
+    const time = Math.max(0, Number(saved.time) || 0);
+    restored = { src: saved.src, time: time };
+    showSong(song);
+    paused = true;
+    syncPauseUi();
+    shell.classList.add("on");
+    miniTimeEl.textContent = formatTime(time);
+    fills.forEach(function (fill) {
+      fill.style.width = "0%";
+    });
+    // длительность трека неизвестна без загрузки: добираем metadata-пробой
+    const probe = new Audio();
+    probe.preload = "metadata";
+    probe.addEventListener("loadedmetadata", function () {
+      if (audio || currentSrc || !restored) return;
+      if (!Number.isFinite(probe.duration) || probe.duration <= 0) return;
+      totalEl.textContent = formatTime(probe.duration);
+      miniTimeEl.textContent = formatTime(time) + " / " + formatTime(probe.duration);
+      const fraction = Math.max(0, Math.min(1, time / probe.duration));
+      fills.forEach(function (fill) {
+        fill.style.width = (fraction * 100).toFixed(1) + "%";
+      });
+    }, { once: true });
+    probe.src = saved.src;
+  }
+
   function syncPauseUi() {
     shell.classList.toggle("paused", paused);
     const label = paused ? "Продолжить" : "Пауза";
@@ -126,6 +248,7 @@
     if (!audio) return;
     audio.pause();
     paused = true;
+    savePosition();
     renderChips(false);
     syncPauseUi();
   }
@@ -140,106 +263,22 @@
     syncPauseUi();
   }
 
-  // Текст в плеере: строки sync.json (текст + тайминги); gap -- отступ перед
-  // строкой. Подсветка включается всегда, тайминги есть у каждой строки.
-  function renderLyrics(song) {
-    lyricsEl.textContent = "";
-    activeLine = null;
-    song.sync.forEach(function (mark) {
-      if (mark.gap) {
-        const gap = document.createElement("div");
-        gap.className = "lyric-gap";
-        lyricsEl.appendChild(gap);
-      }
-      const el = document.createElement("p");
-      el.className = "lyric-line";
-      el.dataset.start = mark.start;
-      el.dataset.end = mark.end;
-      el.textContent = mark.text;
-      lyricsEl.appendChild(el);
-    });
-  }
-
-  function updateKaraoke() {
-    if (!audio) return;
-    const now = audio.currentTime;
-    const lines = lyricsEl.querySelectorAll(".lyric-line[data-start]");
-    let current = null;
-    for (const line of lines) {
-      if (now >= Number(line.dataset.start) && now < Number(line.dataset.end)) {
-        current = line;
-        break;
-      }
-    }
-    if (current === activeLine) return;
-    if (activeLine) activeLine.classList.remove("active");
-    activeLine = current;
-    if (activeLine) {
-      activeLine.classList.add("active");
-      // у свернутой панели текста не видно: автоскролл страницы и самого
-      // .player по скрытым строкам сдвигал содержимое бара за край
-      if (shell.classList.contains("open")) {
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        activeLine.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-      }
-    }
-  }
-
-  const FALLBACK_COVER = "/assets/img/hero.webp";
-
-  // Фон плеера: усреднённые цвета верхней и нижней полосы обложки (по 40%
-  // высоты); приглушение к тёмной базе делает CSS через color-mix.
-  // token отбрасывает запоздалый onload обложки предыдущего трека
-  function applyColors(song, src) {
-    const token = ++colorsToken;
-    const img = new Image();
-    img.onload = function () {
-      if (token !== colorsToken) return;
-      const grid = 10;
-      const canvas = document.createElement("canvas");
-      canvas.width = grid;
-      canvas.height = grid;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, grid, grid);
-      const data = ctx.getImageData(0, 0, grid, grid).data;
-      // переменные на <html>: их видит один плавающий элемент плеера
-      document.documentElement.style.setProperty("--player-img-top", averageRows(data, grid, 0, 4));
-      document.documentElement.style.setProperty("--player-img-bottom", averageRows(data, grid, 6, 10));
-    };
-    img.src = src;
-  }
-
-  function averageRows(data, grid, from, to) {
-    let r = 0;
-    let g = 0;
-    let b = 0;
-    let count = 0;
-    for (let y = from; y < to; y++) {
-      for (let x = 0; x < grid; x++) {
-        const i = (y * grid + x) * 4;
-        r += data[i];
-        g += data[i + 1];
-        b += data[i + 2];
-        count++;
-      }
-    }
-    return "rgb(" + Math.round(r / count) + ", " + Math.round(g / count) + ", " + Math.round(b / count) + ")";
-  }
-
   function showSong(song) {
     titles.forEach(function (el) {
       el.textContent = song.title;
     });
     whoEl.textContent = song.who;
-    renderLyrics(song);
+    lyrics.render(song);
     const cover = song.cover || FALLBACK_COVER;
     coverEl.src = cover;
-    applyColors(song, cover);
+    applyCoverColors(cover);
+    if (queue.isRendered()) queue.render(currentSrc);
   }
 
-  function play(src, start, auto) {
+  function play(src, start, auto, nextTab) {
     const song = bySrc.get(src);
     if (!song) return;
+    restored = null;
 
     // Повторный клик по тому же чипу -- пауза/продолжить; клик по другому
     // чипу того же файла (фрагмент или полная версия) -- перезапуск
@@ -259,6 +298,7 @@
     startAt = start;
     seeked = false;
     showSong(song);
+    if (nextTab) setTab(nextTab);
     totalEl.textContent = "0:00";
     currentEl.textContent = "0:00";
     fills.forEach(function (fill) {
@@ -266,9 +306,12 @@
     });
     miniTimeEl.textContent = "0:00 / 0:00";
     syncPauseUi();
-    // авто-переход очереди не разворачивает свернутую панель
+    saveCounter = 0;
+    // панель, спрятанная после конца очереди, возвращается на свое место
+    if (!shell.classList.contains("on")) position.placeHome();
     shell.classList.add("on");
-    if (!auto) shell.classList.add("open");
+    // авто-переход очереди не разворачивает свернутую панель
+    if (!auto) expand();
 
     audio = new Audio(src);
     audio.volume = 1;
@@ -308,7 +351,7 @@
       if (!seeked && Number.isFinite(el.duration) && el.currentTime < startAt) {
         el.currentTime = Math.min(startAt, Math.max(0, el.duration - 0.05));
       }
-      updateKaraoke();
+      lyrics.update();
       // пауза могла наступить, пока трек грузился: не включаем звук вопреки ей
       if (paused) return;
       el.play().catch(function () {
@@ -348,6 +391,82 @@
     play(next.audio, 0, auto);
   }
 
+  // вкладки окна: обложка, текст или очередь
+
+  function setTab(next) {
+    tabs.forEach(function (btn) {
+      btn.classList.toggle("on", btn.dataset.playerTab === next);
+    });
+    stages.forEach(function (el) {
+      el.classList.toggle("on", el.dataset.playerStage === next);
+    });
+    if (next === "queue") {
+      queue.render(currentSrc);
+      queue.probeDurations();
+    }
+    if (next === "lyrics") lyrics.update();
+  }
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setTab(btn.dataset.playerTab);
+    });
+  });
+
+  // режимы: повтор -- цикл off -> вся очередь -> текущий трек, шаффл --
+  // тумблер; кнопки задублированы (hover-ряд бара и окно), синхронизируем все
+
+  function syncModes() {
+    repeatBtns.forEach(function (btn) {
+      btn.dataset.mode = repeatMode;
+      btn.dataset.tip = repeatMode === "all" ? "Повтор очереди" : repeatMode === "one" ? "Повтор трека" : "Без повтора";
+      btn.setAttribute("aria-pressed", repeatMode !== "off" ? "true" : "false");
+    });
+    shuffleBtns.forEach(function (btn) {
+      btn.dataset.on = shuffleOn ? "true" : "false";
+      btn.dataset.tip = shuffleOn ? "По порядку" : "Случайный порядок";
+      btn.setAttribute("aria-pressed", shuffleOn ? "true" : "false");
+    });
+  }
+
+  function cycleRepeat() {
+    repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
+    syncModes();
+    saveModes();
+    showToast(repeatMode === "all" ? "Повтор очереди" : repeatMode === "one" ? "Повтор трека" : "Без повтора");
+  }
+
+  repeatBtns.forEach(function (btn) {
+    btn.addEventListener("click", cycleRepeat);
+  });
+
+  shuffleBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      shuffleOn = !shuffleOn;
+      syncModes();
+      saveModes();
+      showToast(shuffleOn ? "Случайный порядок" : "По порядку");
+    });
+  });
+
+  queueBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      expand();
+      setTab("queue");
+    });
+  });
+
+  expandBtns.forEach(function (btn) {
+    btn.addEventListener("click", expand);
+  });
+
+  lyricsBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      expand();
+      setTab("lyrics");
+    });
+  });
+
   document.addEventListener("click", function (event) {
     if (!(event.target instanceof Element)) return;
 
@@ -368,7 +487,7 @@
 
     const mini = event.target.closest("[data-player-minibar]");
     if (mini) {
-      if (!event.target.closest("[data-player-toggle]")) expand();
+      if (!event.target.closest("[data-player-toggle], [data-player-grip], .player-hover")) expand();
       return;
     }
 
@@ -376,29 +495,24 @@
     if (!chip) return;
     event.preventDefault();
 
-    play(chip.dataset.audio, Number.parseFloat(chip.dataset.start || "0") || 0);
+    play(chip.dataset.audio, Number.parseFloat(chip.dataset.start || "0") || 0, false, "about");
   });
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && shell.classList.contains("open")) collapse();
   });
 
-  // Клик по строке текста -- перемотка; состояние паузы не меняется
-  lyricsEl.addEventListener("click", function (event) {
-    if (!(event.target instanceof Element)) return;
-    const line = event.target.closest(".lyric-line");
-    if (!line || !audio) return;
-    const start = Number(line.dataset.start);
-    if (!Number.isFinite(start)) return;
-    audio.currentTime = Math.min(start, Math.max(0, (Number.isFinite(audio.duration) ? audio.duration : 0) - 0.05));
-    seeked = true;
-    renderProgress();
-    updateKaraoke();
-  });
-
   toggles.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      if (!audio) return;
+      if (!audio) {
+        // панель ждала с прошлым треком: кнопка плей продолжает с места
+        if (restored) {
+          const last = restored;
+          restored = null;
+          play(last.src, last.time, false);
+        }
+        return;
+      }
       if (paused) resume();
       else pause();
     });
@@ -411,28 +525,18 @@
     step(1);
   });
 
-  const repeatEl = shell.querySelector("[data-player-repeat]");
-  repeatEl.addEventListener("click", function () {
-    repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
-    repeatEl.dataset.mode = repeatMode;
-    repeatEl.setAttribute("aria-pressed", repeatMode === "off" ? "false" : "true");
-    showToast(repeatMode === "all" ? "Повтор очереди" : repeatMode === "one" ? "Повтор трека" : "Без повтора");
-  });
-
-  const shuffleEl = shell.querySelector("[data-player-shuffle]");
-  shuffleEl.addEventListener("click", function () {
-    shuffleOn = !shuffleOn;
-    shuffleEl.dataset.on = shuffleOn ? "true" : "false";
-    shuffleEl.setAttribute("aria-pressed", shuffleOn ? "true" : "false");
-    showToast(shuffleOn ? "Случайный порядок" : "По порядку");
-  });
-
   // бар не кнопка: Enter и пробел разворачивают вручную
   minibar.addEventListener("keydown", function (event) {
     if (event.target !== minibar) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     expand();
+  });
+
+  // страховка: позиция трека сохраняется и при уходе со страницы
+  window.addEventListener("beforeunload", savePosition);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) savePosition();
   });
 
   function seekTo(clientX) {
@@ -443,7 +547,7 @@
       audio.currentTime = fraction * audio.duration;
       seeked = true;
       renderProgress();
-      updateKaraoke();
+      lyrics.update();
     }
   }
 
@@ -470,6 +574,9 @@
     audio.currentTime = Math.max(0, audio.currentTime + skip);
     seeked = true;
     renderProgress();
-    updateKaraoke();
+    lyrics.update();
   });
+
+  restoreModes();
+  restoreLast();
 })();

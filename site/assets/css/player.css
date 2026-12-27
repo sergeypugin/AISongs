@@ -1,13 +1,14 @@
-/* плавающий плеер: один элемент, который сжимается из большого окна
-   в компактный бар у нижнего края и обратно */
+/* Плавающая панель плеера -- каркас: один элемент, который сжимается
+   в компактный бар у нижнего края (по умолчанию справа) и разворачивается
+   в окно; бар можно перетащить за грип. Слои бара -- player-bar.css,
+   слои окна -- player-window.css */
 
 .player {
   position: fixed;
-  left: 50%;
+  right: 16px;
   bottom: 16px;
   z-index: 60;
-  transform: translateX(-50%);
-  width: min(520px, calc(100vw - 32px));
+  width: min(400px, calc(100% - 32px));
   height: 72px;
   border-radius: 16px;
   background: var(--night);
@@ -16,10 +17,17 @@
   overflow: clip;
   display: none;
   transition:
+    left 360ms ease-out,
+    bottom 360ms ease-out,
     width 360ms ease-out,
     height 360ms ease-out,
-    bottom 360ms ease-out,
     border-radius 360ms ease-out;
+}
+
+/* перетаскивание за грип: без плавности, панель следует за курсором */
+
+.player.dragging {
+  transition: none;
 }
 
 .player.on {
@@ -30,450 +38,63 @@
 @keyframes player-rise {
   from {
     opacity: 0;
-    transform: translate(-50%, 24px);
+    transform: translateY(24px);
   }
 
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
 }
 
-/* большое состояние: растет от нижнего края, по центру экрана */
+/* большое окно: позицию (left/top) задает JS, чтобы морф шел от бара */
 
 .player.open {
-  width: min(420px, calc(100vw - 32px));
-  height: min(780px, calc(100dvh - 32px));
-  bottom: calc((100% - min(780px, calc(100dvh - 32px))) / 2);
+  width: min(460px, calc(100% - 32px));
+  height: min(640px, calc(100dvh - 32px));
   border-radius: 24px;
 }
 
-/* обложка живет только в большом окне: компактный бар без картинки,
-   кнопка паузы слева; в окне обложка вырастает из центра */
+/* при наведении на бар панель подрастает вверх: показываются грип и ряд
+   режимов, сам ряд музыки остается прижат к нижнему краю */
 
-.player-cover {
-  position: absolute;
-  left: 50%;
-  top: 66px;
-  transform: translateX(-50%);
-  width: 44px;
-  height: 44px;
-  object-fit: cover;
-  border-radius: 10px;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    width 360ms ease-out,
-    height 360ms ease-out,
-    transform 360ms ease-out,
-    border-radius 360ms ease-out,
-    box-shadow 360ms ease-out,
-    opacity 160ms ease-out,
-    visibility 0s 160ms;
+@media (hover: hover) {
+  .player:not(.open):has(.player-minibar:hover) {
+    height: 130px;
+  }
 }
 
-.player.open .player-cover {
-  left: 50%;
-  top: 66px;
-  transform: translateX(-50%);
-  width: 224px;
-  height: 224px;
-  border-radius: 16px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
-  opacity: 1;
-  visibility: visible;
-  transition:
-    width 360ms ease-out,
-    height 360ms ease-out,
-    transform 360ms ease-out,
-    border-radius 360ms ease-out,
-    box-shadow 360ms ease-out,
-    opacity 200ms ease-out 180ms,
-    visibility 0s;
-}
+/* иконки режимов: у обеих кнопок повтора (окно и hover-ряд бара) по три
+   svg, у шаффла -- два; видимую выбирает data-атрибут, который ставит JS */
 
-.player.open.paused .player-cover {
-  width: 188px;
-  height: 188px;
-}
-
-/* содержимое большого окна: только здесь -- свечение из цветов обложки,
-   у компактного бара фон одноцветный */
-
-.player-full {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 22px 24px;
-  background:
-    radial-gradient(110% 42% at 50% 27%, color-mix(in srgb, var(--player-img-top, var(--brown)) 44%, transparent) 0%, transparent 74%),
-    radial-gradient(150% 30% at 50% 104%, color-mix(in srgb, var(--player-img-bottom, var(--brown)) 38%, transparent) 0%, transparent 80%);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 160ms ease-out, visibility 0s 160ms;
-}
-
-.player.open .player-full {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 200ms ease-out 180ms, visibility 0s;
-}
-
-.player-top {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  flex: none;
-}
-
-.player-min,
-.player-close {
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: transparent;
-  color: var(--on-night);
-  cursor: pointer;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 150ms ease-out;
-}
-
-.player-min:hover,
-.player-close:hover {
-  opacity: .7;
-}
-
-/* пустой резерв под абсолютную обложку: при паузе сдвигается только она */
-
-.player-cover-box {
-  width: 224px;
-  height: 224px;
-  flex: none;
-}
-
-.player-meta {
-  width: 100%;
-  text-align: left;
-}
-
-.player-title {
-  font-family: var(--font-head);
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--on-night);
-}
-
-.player-who {
-  font-size: 14px;
-  color: var(--on-night-dim);
-  margin-top: 2px;
-}
-
-.player-progress {
-  width: 100%;
-}
-
-.player-bar {
-  position: relative;
-  height: 20px;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.player-bar::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 4px;
-  transform: translateY(-50%);
-  border-radius: 2px;
-  background: var(--on-night-line);
-}
-
-.player-fill {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  height: 4px;
-  transform: translateY(-50%);
-  border-radius: 2px;
-  background: var(--on-night);
-  width: 0%;
-}
-
-.player-fill::after {
-  content: "";
-  position: absolute;
-  right: -6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--on-night);
-}
-
-.player-times {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--on-night-dim);
-  font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-}
-
-.player-controls {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-
-/* режимы -- по краям ряда, средняя группа остается по центру */
-
-.player-controls .player-side:first-child {
-  margin-right: auto;
-}
-
-.player-controls .player-side:last-child {
-  margin-left: auto;
-}
-
-.player-side {
-  width: 42px;
-  height: 42px;
-  border: none;
-  background: transparent;
-  color: var(--on-night);
-  cursor: pointer;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* заливные иконки в цвет кнопки: точечные селекторы, чтобы не задеть
-   stroke-иконки, у которых в разметке fill="none" */
-
-.player-side svg,
-.player-skip svg,
-.player-toggle svg {
-  fill: currentColor;
-}
-
-/* боковые кнопки режимов: всегда белые, состояние показывает иконка */
-
-.player-side .icon-repeat-all,
-.player-side .icon-repeat-one,
-.player-side .icon-shuffle-on {
+[data-player-repeat] .icon-repeat-all,
+[data-player-repeat] .icon-repeat-one,
+[data-player-shuffle] .icon-shuffle-on {
   display: none;
 }
 
-.player-side[data-mode="all"] .icon-repeat {
+[data-player-repeat][data-mode="all"] .icon-repeat {
   display: none;
 }
 
-.player-side[data-mode="all"] .icon-repeat-all {
+[data-player-repeat][data-mode="all"] .icon-repeat-all {
   display: block;
 }
 
-.player-side[data-mode="one"] .icon-repeat {
+[data-player-repeat][data-mode="one"] .icon-repeat {
   display: none;
 }
 
-.player-side[data-mode="one"] .icon-repeat-one {
+[data-player-repeat][data-mode="one"] .icon-repeat-one {
   display: block;
 }
 
-.player-side[data-on="true"] .icon-shuffle {
+[data-player-shuffle][data-on="true"] .icon-shuffle {
   display: none;
 }
 
-.player-side[data-on="true"] .icon-shuffle-on {
+[data-player-shuffle][data-on="true"] .icon-shuffle-on {
   display: block;
-}
-
-.player-skip {
-  width: 46px;
-  height: 46px;
-  border: none;
-  background: transparent;
-  color: var(--on-night);
-  cursor: pointer;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 150ms ease-out;
-}
-
-.player-skip:hover {
-  opacity: .75;
-}
-
-.player-toggle {
-  border: none;
-  background: transparent;
-  color: var(--on-night);
-  cursor: pointer;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  transition: opacity 150ms ease-out;
-}
-
-.player-toggle:hover {
-  opacity: .8;
-}
-
-.player-full .player-toggle {
-  width: 58px;
-  height: 58px;
-}
-
-.player-toggle .icon-play {
-  display: none;
-}
-
-.player.paused .player-toggle .icon-play {
-  display: block;
-}
-
-.player.paused .player-toggle .icon-pause {
-  display: none;
-}
-
-/* текст караоке: без подложки и скроллбара, края растворяются маской,
-   клик по строке перематывает */
-
-.player-lyrics {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  white-space: pre-line;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--on-night-dim);
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  padding: 6px 2px 12px;
-  mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
-}
-
-.player-lyrics::-webkit-scrollbar {
-  display: none;
-}
-
-/* одинаковый вес у всех строк: активная строка не должна менять
-   раскладку переносов */
-
-.player-lyrics .lyric-line {
-  margin: 0;
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--on-night-dim);
-  transition: color 200ms ease-out;
-}
-
-.player-lyrics .lyric-line:hover {
-  color: var(--on-night);
-}
-
-.player-lyrics .lyric-line.active {
-  color: var(--on-night);
-}
-
-.player-lyrics .lyric-gap {
-  height: 22px;
-}
-
-/* компактный бар: тот же элемент, звук продолжается */
-
-.player-minibar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  cursor: pointer;
-  opacity: 1;
-  transition: opacity 200ms ease-out 160ms;
-}
-
-.player.open .player-minibar {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 140ms ease-out, visibility 0s 140ms;
-}
-
-.player-minibar .player-toggle {
-  width: 48px;
-  height: 48px;
-}
-
-.player-mini-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.player-mini-title {
-  font-family: var(--font-head);
-  font-weight: 700;
-  font-size: 15px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.player-mini-time {
-  font-size: 12px;
-  color: var(--on-night-dim);
-  font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-  white-space: nowrap;
-}
-
-/* полоса проигрывания -- по нижнему краю бара */
-
-.player-strip {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: var(--on-night-line);
-  transition: opacity 150ms ease-out;
-}
-
-.player.open .player-strip {
-  opacity: 0;
-}
-
-.player-mini-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 0%;
-  background: var(--on-night);
 }
 
 /* короткое сообщение о смене режима */
@@ -513,14 +134,12 @@ body:has(.player.on) .back-to-top-btn {
 
 @media (max-width: 560px) {
   .player {
-    width: calc(100vw - 24px);
-    bottom: 12px;
+    width: calc(100% - 32px);
   }
 
   .player.open {
-    width: 100vw;
+    width: 100%;
     height: 100dvh;
-    bottom: 0;
     border-radius: 0;
   }
 }
