@@ -309,7 +309,7 @@ import { applyCoverColors } from "./player-colors.js";
     if (queue.isRendered()) queue.render(currentSrc);
   }
 
-  function play(src, start, auto, nextTab, force) {
+  function play(src, start, auto, nextTab, force, keepOnPlayError) {
     const song = bySrc.get(src);
     if (!song) return;
     restored = null;
@@ -390,7 +390,15 @@ import { applyCoverColors } from "./player-colors.js";
       // пауза могла наступить, пока трек грузился: не включаем звук вопреки ей
       if (paused) return;
       el.play().catch(function () {
-        if (audio === el) finish();
+        if (audio !== el) return;
+        if (keepOnPlayError) {
+          paused = true;
+          renderChips(false);
+          syncPauseUi();
+          savePosition();
+          return;
+        }
+        finish();
       });
     });
     el.load();
@@ -634,5 +642,8 @@ import { applyCoverColors } from "./player-colors.js";
   });
 
   restoreModes();
-  restoreLast();
+  const songId = window.location.pathname === "/" ? window.location.hash.slice(1) : "";
+  const linkedSong = songs.find(function (song) { return song.id === songId; });
+  if (linkedSong) play(linkedSong.audio, 0, true, "about", false, true);
+  else restoreLast();
 })();
