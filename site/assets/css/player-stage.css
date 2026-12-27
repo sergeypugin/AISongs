@@ -20,11 +20,21 @@
 }
 
 .player-cover-box {
+  position: relative;
   width: 224px;
   height: 224px;
   flex: none;
   align-items: center;
   justify-content: center;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.player-cover-box.grabbing {
+  cursor: grabbing;
 }
 
 .player-cover {
@@ -41,8 +51,34 @@
   height: 188px;
 }
 
-/* текст караоке: без подложки и скроллбара, края растворяются маской,
-   клик по строке перематывает */
+/* призрак: вторая обложка -- сосед при свайпе или старая при кроссфейде;
+   centered через inset + margin auto, чтобы transform оставался жесту */
+
+.player-cover-ghost {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 224px;
+  height: 224px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+  pointer-events: none;
+  display: none;
+  transition: width 300ms ease-out, height 300ms ease-out;
+}
+
+.player.paused .player-cover-ghost {
+  width: 188px;
+  height: 188px;
+}
+
+.player-cover-ghost.show {
+  display: block;
+}
+
+/* текст караоке: крупный, как в Я.Музыке; без подложки и скроллбара,
+   края растворяются маской, клик по строке перематывает */
 
 .player-stage > .player-lyrics.on {
   display: block;
@@ -50,14 +86,21 @@
   height: 100%;
   overflow-y: auto;
   white-space: pre-line;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 21px;
+  line-height: 1.45;
   color: var(--on-night-dim);
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding: 6px 2px 12px;
-  mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+  padding: 6px 2px 16px;
+  mask-image: linear-gradient(180deg, transparent 0, #000 48px, #000 calc(100% - 48px), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 48px, #000 calc(100% - 48px), transparent 100%);
+}
+
+@media (max-width: 560px) {
+  .player-stage > .player-lyrics.on {
+    font-size: 24px;
+    padding: 6px 4px 16px;
+  }
 }
 
 .player-lyrics::-webkit-scrollbar {
@@ -68,11 +111,15 @@
    раскладку переносов */
 
 .player-lyrics .lyric-line {
-  margin: 0;
+  margin: 0 0 12px;
   cursor: pointer;
   font-weight: 700;
   color: var(--on-night-dim);
   transition: color 200ms ease-out;
+}
+
+.player-lyrics .lyric-line:last-child {
+  margin-bottom: 0;
 }
 
 .player-lyrics .lyric-line:hover {
@@ -84,7 +131,7 @@
 }
 
 .player-lyrics .lyric-gap {
-  height: 22px;
+  height: 30px;
 }
 
 /* очередь: номер, миниатюра, название и исполнитель, длительность */

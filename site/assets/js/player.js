@@ -9,6 +9,7 @@
 import { createPosition } from "./player-position.js";
 import { createQueue } from "./player-queue.js";
 import { createLyrics } from "./player-lyrics.js";
+import { createCover } from "./player-cover.js";
 import { applyCoverColors } from "./player-colors.js";
 
 (function () {
@@ -26,6 +27,7 @@ import { applyCoverColors } from "./player-colors.js";
   const titles = Array.from(shell.querySelectorAll("[data-player-title]"));
   const whoEl = shell.querySelector("[data-player-who]");
   const coverEl = shell.querySelector("[data-player-cover]");
+  const coverBox = shell.querySelector(".player-cover-box");
   const fills = Array.from(shell.querySelectorAll("[data-player-fill]"));
   const toggles = Array.from(shell.querySelectorAll("[data-player-toggle]"));
   const currentEl = shell.querySelector("[data-player-current]");
@@ -36,6 +38,7 @@ import { applyCoverColors } from "./player-colors.js";
   const toastEl = shell.querySelector("[data-player-toast]");
   const minibar = shell.querySelector("[data-player-minibar]");
   const grip = shell.querySelector("[data-player-grip]");
+  const windowGrip = shell.querySelector("[data-player-grip-window]");
   const queueEl = shell.querySelector("[data-player-queue]");
   const tabs = Array.from(shell.querySelectorAll("[data-player-tab]"));
   const stages = Array.from(shell.querySelectorAll("[data-player-stage]"));
@@ -68,7 +71,7 @@ import { applyCoverColors } from "./player-colors.js";
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
 
-  const position = createPosition(shell, grip);
+  const position = createPosition(shell, grip, windowGrip);
 
   const queue = createQueue(queueEl, songs, {
     fallbackCover: FALLBACK_COVER,
@@ -83,6 +86,22 @@ import { applyCoverColors } from "./player-colors.js";
   }, function () {
     renderProgress();
   });
+
+  const coverView = createCover(coverBox, coverEl, {
+    fallbackCover: FALLBACK_COVER,
+    getNeighbor: pickNeighbor,
+    onAdvance: advance
+  });
+
+  // мягкая смена текста и вкладок: короткий въезд вместо мгновенной подмены
+  function swapIn(el, rise) {
+    if (!el.animate) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate(
+      [{ opacity: 0, transform: "translateY(" + (rise || 5) + "px)" }, { opacity: 1, transform: "none" }],
+      { duration: 240, easing: "ease-out" }
+    );
+  }
 
   function clearTimers() {
     if (progressTimer) {
@@ -266,11 +285,13 @@ import { applyCoverColors } from "./player-colors.js";
   function showSong(song) {
     titles.forEach(function (el) {
       el.textContent = song.title;
+      swapIn(el);
     });
     whoEl.textContent = song.who;
+    swapIn(whoEl);
     lyrics.render(song);
     const cover = song.cover || FALLBACK_COVER;
-    coverEl.src = cover;
+    coverView.set(cover);
     applyCoverColors(cover);
     if (queue.isRendered()) queue.render(currentSrc);
   }
@@ -370,25 +391,40 @@ import { applyCoverColors } from "./player-colors.js";
     }, 1400);
   }
 
-  function step(delta, auto) {
-    if (!currentSrc) return;
+  // сосед по очереди без побочных эффектов: с шаффлом вперед -- случайный,
+  // назад -- из истории, без шаффла -- по кругу; свайп по обложке
+  // подглядывает соседа им же, чтобы подсмотренный и запущенный совпали
+  function pickNeighbor(delta) {
+    if (!currentSrc) return null;
     const index = songs.findIndex(function (song) { return song.audio === currentSrc; });
-    if (index === -1) return;
-    let next;
+    if (index === -1) return null;
     if (shuffleOn && delta > 0 && songs.length > 1) {
       let candidate;
       do {
         candidate = songs[Math.floor(Math.random() * songs.length)];
       } while (candidate.audio === currentSrc);
+      return candidate;
+    }
+    if (shuffleOn && delta < 0 && history.length) {
+      return bySrc.get(history[history.length - 1]) || songs[(index - 1 + songs.length) % songs.length];
+    }
+    return songs[(index + delta + songs.length) % songs.length];
+  }
+
+  // запуск соседа с побочными эффектами истории шаффла
+  function advance(delta, song, auto) {
+    if (shuffleOn && delta > 0 && songs.length > 1) {
       history.push(currentSrc);
       if (history.length > 50) history.shift();
-      next = candidate;
     } else if (shuffleOn && delta < 0 && history.length) {
-      next = bySrc.get(history.pop()) || songs[(index - 1 + songs.length) % songs.length];
-    } else {
-      next = songs[(index + delta + songs.length) % songs.length];
+      history.pop();
     }
-    play(next.audio, 0, auto);
+    play(song.audio, 0, auto);
+  }
+
+  function step(delta, auto) {
+    const song = pickNeighbor(delta);
+    if (song) advance(delta, song, auto);
   }
 
   // вкладки окна: обложка, текст или очередь
@@ -398,7 +434,10 @@ import { applyCoverColors } from "./player-colors.js";
       btn.classList.toggle("on", btn.dataset.playerTab === next);
     });
     stages.forEach(function (el) {
-      el.classList.toggle("on", el.dataset.playerStage === next);
+      const turningOn = el.dataset.playerStage === next;
+      const wasOn = el.classList.contains("on");
+      el.classList.toggle("on", turningOn);
+      if (turningOn && !wasOn) swapIn(el, 8);
     });
     if (next === "queue") {
       queue.render(currentSrc);

@@ -5,10 +5,12 @@
 // при наведении она подрастает вверх, а ряд музыки не уезжает вниз.
 
 const POS_KEY = "player-pos";
+const WIN_KEY = "player-pos-open";
 const MARGIN = 16;
 
-export function createPosition(shell, grip) {
+export function createPosition(shell, grip, windowGrip) {
   let barPos = null;
+  let winPos = null;
 
   function isMobile() {
     return window.innerWidth <= 560;
@@ -65,11 +67,18 @@ export function createPosition(shell, grip) {
     };
   }
 
-  // окно раскрывается по центру экрана, края поджимаются
+  // окно раскрывается на сохраненном месте (если окно таскали) или по
+  // центру экрана, края поджимаются
   function expandPlace() {
     const size = openSize();
     if (isMobile()) {
       place(0, 0);
+      return;
+    }
+    if (winPos) {
+      const p = clampPos(winPos.x, winPos.b, size.w, size.h);
+      winPos = p;
+      place(p.x, p.b);
       return;
     }
     const rect = shell.getBoundingClientRect();
@@ -92,6 +101,14 @@ export function createPosition(shell, grip) {
   if (saved && Number.isFinite(saved.b) && !isMobile()) placeBar(saved);
   else placeBar(defaultBarPos());
 
+  // окно таскает отдельно от бара и помнит свое место между визитами
+  try {
+    saved = JSON.parse(localStorage.getItem(WIN_KEY));
+  } catch (err) {
+    saved = null;
+  }
+  if (saved && Number.isFinite(saved.b)) winPos = { x: saved.x, b: saved.b };
+
   window.addEventListener("resize", function () {
     if (shell.classList.contains("open")) expandPlace();
     else placeHome();
@@ -103,7 +120,7 @@ export function createPosition(shell, grip) {
     event.preventDefault();
     const rect = shell.getBoundingClientRect();
     const dx = event.clientX - rect.left;
-    const startB = window.innerHeight - rect.bottom;
+    const startB = viewSize().h - rect.bottom;
     const startY = event.clientY;
     grip.setPointerCapture(event.pointerId);
     shell.classList.add("dragging");
@@ -118,7 +135,11 @@ export function createPosition(shell, grip) {
       grip.removeEventListener("pointerup", onUp);
       grip.removeEventListener("pointercancel", onUp);
       shell.classList.remove("dragging");
+      // панель -- один объект: бар перетащили -- позиция окна забыта,
+      // развернутое окно центрируется от нового места бара
+      winPos = null;
       try {
+        localStorage.removeItem(WIN_KEY);
         localStorage.setItem(POS_KEY, JSON.stringify(barPos));
       } catch (err) {
         /* приватный режим -- переживем */
@@ -127,6 +148,43 @@ export function createPosition(shell, grip) {
     grip.addEventListener("pointermove", onMove);
     grip.addEventListener("pointerup", onUp);
     grip.addEventListener("pointercancel", onUp);
+  });
+
+  // перетаскивание развернутого окна за верхнюю хваталку: позиция окна
+  // живет отдельно от бара, при сворачивании бар возвращается на свое место
+  windowGrip.addEventListener("pointerdown", function (event) {
+    if (event.pointerType === "touch") return;
+    if (!shell.classList.contains("open")) return;
+    event.preventDefault();
+    const rect = shell.getBoundingClientRect();
+    const dx = event.clientX - rect.left;
+    const startB = viewSize().h - rect.bottom;
+    const startY = event.clientY;
+    windowGrip.setPointerCapture(event.pointerId);
+    shell.classList.add("dragging");
+    function onMove(moveEvent) {
+      const size = openSize();
+      winPos = clampPos(moveEvent.clientX - dx, startB - (moveEvent.clientY - startY), size.w, size.h);
+      place(winPos.x, winPos.b);
+      // панель -- один объект: окно перетащили -- бар при сворачивании
+      // встанет на то же место, а не уедет обратно
+      barPos = clampPos(winPos.x, winPos.b, barSize().w, barSize().h);
+    }
+    function onUp() {
+      windowGrip.removeEventListener("pointermove", onMove);
+      windowGrip.removeEventListener("pointerup", onUp);
+      windowGrip.removeEventListener("pointercancel", onUp);
+      shell.classList.remove("dragging");
+      try {
+        localStorage.setItem(WIN_KEY, JSON.stringify(winPos));
+        localStorage.setItem(POS_KEY, JSON.stringify(barPos));
+      } catch (err) {
+        /* приватный режим -- переживем */
+      }
+    }
+    windowGrip.addEventListener("pointermove", onMove);
+    windowGrip.addEventListener("pointerup", onUp);
+    windowGrip.addEventListener("pointercancel", onUp);
   });
 
   return { placeHome, expandPlace };
