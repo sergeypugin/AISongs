@@ -6,7 +6,7 @@
   border: 1px solid var(--camel-soft);
   border-radius: 18px;
   overflow: hidden;
-  box-shadow: 0 14px 36px rgba(108, 78, 38, .12);
+  box-shadow: var(--shadow-chat);
 }
 
 .chat-head {
@@ -23,7 +23,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--rose-deep);
-  color: #fff;
+  color: var(--on-rose);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -178,7 +178,7 @@
   height: 36px;
   border-radius: 50%;
   background: var(--rose-deep);
-  color: #fff;
+  color: var(--on-rose);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -200,7 +200,7 @@
   margin: auto;
   width: 10px;
   height: 10px;
-  background: #fff;
+  background: var(--on-rose);
   border-radius: 2px;
 }
 

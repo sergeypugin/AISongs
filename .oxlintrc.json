@@ -1,0 +1,17 @@
+{
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "categories": {
+    "correctness": "error"
+  },
+  "overrides": [
+    {
+      "files": ["eleventy.config.js"],
+      "env": {
+        "node": true
+      }
+    }
+  ]
+}

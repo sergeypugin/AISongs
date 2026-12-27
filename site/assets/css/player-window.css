@@ -106,7 +106,7 @@
 
 /* на мобильных окно фулскрин и не таскается */
 
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .player-grip-window {
     display: none;
   }
@@ -208,7 +208,7 @@
 .player-side svg,
 .player-skip svg,
 .player-toggle svg {
-  fill: currentColor;
+  fill: currentcolor;
 }
 
 /* режимы по краям ряда контролей: повтор слева, шаффл справа */

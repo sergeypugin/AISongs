@@ -95,7 +95,7 @@ export function createPosition(shell, grip, windowGrip) {
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(POS_KEY));
-  } catch (err) {
+  } catch {
     saved = null;
   }
   if (saved && Number.isFinite(saved.b) && !isMobile()) placeBar(saved);
@@ -104,7 +104,7 @@ export function createPosition(shell, grip, windowGrip) {
   // окно таскает отдельно от бара и помнит свое место между визитами
   try {
     saved = JSON.parse(localStorage.getItem(WIN_KEY));
-  } catch (err) {
+  } catch {
     saved = null;
   }
   if (saved && Number.isFinite(saved.b)) winPos = { x: saved.x, b: saved.b };
@@ -141,7 +141,7 @@ export function createPosition(shell, grip, windowGrip) {
       try {
         localStorage.removeItem(WIN_KEY);
         localStorage.setItem(POS_KEY, JSON.stringify(barPos));
-      } catch (err) {
+      } catch {
         /* приватный режим -- переживем */
       }
     }
@@ -178,7 +178,7 @@ export function createPosition(shell, grip, windowGrip) {
       try {
         localStorage.setItem(WIN_KEY, JSON.stringify(winPos));
         localStorage.setItem(POS_KEY, JSON.stringify(barPos));
-      } catch (err) {
+      } catch {
         /* приватный режим -- переживем */
       }
     }

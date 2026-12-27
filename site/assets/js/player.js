@@ -188,7 +188,7 @@ import { applyCoverColors } from "./player-colors.js";
     if (Number.isFinite(audio.duration) && audio.duration > 0 && time > audio.duration - 2) time = 0;
     try {
       localStorage.setItem(LAST_KEY, JSON.stringify({ src: currentSrc, time: time }));
-    } catch (err) {
+    } catch {
       /* приватный режим -- переживем */
     }
   }
@@ -198,7 +198,7 @@ import { applyCoverColors } from "./player-colors.js";
   function saveModes() {
     try {
       localStorage.setItem(MODES_KEY, JSON.stringify({ repeat: repeatMode, shuffle: shuffleOn }));
-    } catch (err) {
+    } catch {
       /* приватный режим -- переживем */
     }
   }
@@ -207,7 +207,7 @@ import { applyCoverColors } from "./player-colors.js";
     let saved = null;
     try {
       saved = JSON.parse(localStorage.getItem(MODES_KEY));
-    } catch (err) {
+    } catch {
       saved = null;
     }
     if (saved && (saved.repeat === "off" || saved.repeat === "all" || saved.repeat === "one")) {
@@ -223,7 +223,7 @@ import { applyCoverColors } from "./player-colors.js";
     let saved = null;
     try {
       saved = JSON.parse(localStorage.getItem(LAST_KEY));
-    } catch (err) {
+    } catch {
       saved = null;
     }
     if (!saved || !saved.src) return;
