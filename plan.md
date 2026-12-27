@@ -1,8 +1,8 @@
 # План работ: сайт «Песня от души»
 
 Статус на 27.12.2026. Сборка: Eleventy 3.2.0, вывод в dist, деплой в Yandex Object
-Storage на pesnya-ot-dushi.ru через GitHub Actions (deploy.yml готов). Домен пока
-не привязан, сайт временно на website.yandexcloud.net/pesnya-ot-dushi.ru.
+Storage на pesnya-ot-dushi.ru через GitHub Actions (verify + deploy в deploy.yml).
+Сайт работает на домене с https.
 
 ## Что уже сделано
 
@@ -19,6 +19,11 @@ Storage на pesnya-ot-dushi.ru через GitHub Actions (deploy.yml готов
 - Фавиконка: две восьмые ноты, белые на розовом, PNG 16/32/512 + apple-touch
 - SEO: canonical/OG/sitemap на https://pesnya-ot-dushi.ru, robots.txt, описания
 - Таймкоды фрагментов от Светланы внесены в songs/*/meta.json
+- Инфраструктура: oxlint (js) и stylelint (css, строгий запрет цветов мимо
+  tokens.css, тени/подложки -- токены --shadow-*, --bg-glass, --sheen,
+  --eq-backdrop, --mask-solid), rumdl в devDependencies; один скрипт
+  `npm run lint`; CI в deploy.yml -- джоба verify (lint + build, на PR тоже)
+  перед deploy
 
 ## Правила оформления
 
@@ -173,6 +178,13 @@ Storage на pesnya-ot-dushi.ru через GitHub Actions (deploy.yml готов
     забывает позицию окна; текст караоке укрупнен (21px, на мобильных
     24px), перенос вплотную к левому краю, между строками 12px,
     куплеты -- отступом 30px
+19. Линтеры и CI: oxlint + stylelint (см. «Что уже сделано»), под них
+    вычищены цвета (токены теней вместо rgba, #fff -> var(--on-rose)),
+    .svgIcon -> .svg-icon, catch-блоки без биндинга; rumdl добавлен
+    в devDependencies, деплой в CI ждет verify. Ночной прогон ревью
+    всей репы (корректность js, архитектура, css, данные/сборка, SEO,
+    документация) с правками подтвержденного -- результаты в утреннем
+    отчете
 
 ## Отложенный редизайн (обсудить отдельно)
 
@@ -180,7 +192,9 @@ Storage на pesnya-ot-dushi.ru через GitHub Actions (deploy.yml готов
   (queue -- рендер списка и дозагрузка длительностей, lyrics -- подсветка
   активной строки и перемотка, position -- якорь bottom, clamp, drag,
   миграция формата player-pos); colors требует canvas -- пропустить или
-  вынести averageRows. Скрипт npm test, тесты в tests/ вне сборки
+  вынести averageRows. Скрипт npm test, тесты в tests/ вне сборки.
+  Решение -- отложено; по итогам ревью оценить, какие чистые функции
+  стоят покрытия
 - Лента примеров в стиле окко: крупные карточки с обложками cover.png, стрелки
   поверх карточек, плавная прокрутка, пауза при наведении/нажатии, заметная
   кнопка «Все примеры» вместо точек
@@ -195,9 +209,9 @@ Storage на pesnya-ot-dushi.ru через GitHub Actions (deploy.yml готов
   сделать им обложки или оставить фолбэк
 - konstanta-vechnosti: строка «И у неё в запасе смерти просто нет» --
   после правки текста выглядит осмысленно, вопрос снят
-- После переезда на домен (сертификат ещё не готов -- отложено до готовности):
-  проверить редирект /name -> /name/, 404 от error.html,
-  добавить сайт в Яндекс Вебмастер и Google Search Console
+- После переезда на домен проверить редирект /name -> /name/ (сейчас сайт
+  уже работает на https://pesnya-ot-dushi.ru), 404 от error.html,
+  добавить сайт в Яндекс Вебмастер и Google Search Console, если еще не сделано
 - В бакете проверить: index document = index.html, error document = error.html
 - Фавиконка проверена в реальной вкладке -- выглядит отлично, вопрос снят
 - og:image ссылается на hero.png -- если hero когда-нибудь поменяется,

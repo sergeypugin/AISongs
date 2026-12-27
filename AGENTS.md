@@ -21,7 +21,10 @@
   слоями: player.css (каркас панели, морф, тост), player-bar.css (бар),
   player-window.css (каркас окна, контроли), player-stage.css (обложка,
   текст, очередь), fonts.css. В вёрстке цветов хардкодить нельзя,
-  только var(--...) из tokens.css
+  только var(--...) из tokens.css -- правило теперь гоняет stylelint
+  (color-no-hex + запрет rgb/hsl вне tokens.css; производные оттенки --
+  через color-mix от токенов), тени и полупрозрачные подложки -- тоже
+  токены (--shadow-*, --bg-glass, --sheen, --eq-backdrop, --mask-solid)
 - скрипты: `site/assets/js/` -- плеер собран из ES-модулей (подключается
   `type="module"` в player.njk): player.js (ядро воспроизведения,
   восстановление трека), player-position.js (позиция и drag),
@@ -82,10 +85,11 @@
 
 ## Проверка изменений
 
-1. `npm run build` -- сборка должна пройти без ошибок валидации
-2. браузерный прогон на раздаче `dist/` (сервер запускать скрыто, см. ниже):
+1. `npm run lint` -- oxlint (js), stylelint (css, строгое правило цветов),
+   rumdl (markdown) -- всё должно быть чистым
+2. `npm run build` -- сборка должна пройти без ошибок валидации
+3. браузерный прогон на раздаче `dist/` (сервер запускать скрыто, см. ниже):
    чат, плеер (фрагмент и полная версия), лента, examples, оферта
-3. `npx rumdl check .` -- markdown-линтер, должен быть чистым
 
 ## Локальный сервер
 
@@ -102,6 +106,9 @@ powershell.exe -NoProfile -Command "Start-Process -FilePath 'C:\Program Files\no
 ## Прочее
 
 - коммиты -- Conventional Commits, коммитить и пушить только по явной просьбе
+- CI -- `.github/workflows/deploy.yml`, две джобы: verify (lint + build,
+  гоняется и на PR) и deploy (заливка dist в Yandex Object Storage,
+  только push в main, после verify)
 - служебные артефакты (скрипты фавиконки, исходники картинок) -- в `_ignore/`,
   в деплой они не попадают
 - актуальный статус работ и отложенные идеи -- [plan.md](plan.md)
