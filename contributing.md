@@ -1,6 +1,6 @@
 # Contributing: как работать с сайтом
 
-Сайт собран на [Eleventy](https://www.11ty.dev/): исходники в [site/](site/), на выходе сборки -- статика в [dist/](dist/), которая заливается в бакет [Yandex Object Storage](https://center.yandex.cloud/). Подробнее о деплое [в этой заметке](https://github.com/sergeypugin/pugin-group/blob/main/deploy.md).
+Сайт собран на [Eleventy](https://www.11ty.dev/): исходники в [site/](site/), на выходе сборки -- статика в `dist/`, которая заливается в бакет [Yandex Object Storage](https://center.yandex.cloud/). Подробнее о деплое [в этой заметке](https://github.com/sergeypugin/pugin-group/blob/main/deploy.md).
 
 ## Структура
 
@@ -17,7 +17,7 @@
 - `dist/` -- готовый сайт, создаётся сборкой, в git не хранится
 
 > [!important]
-> Об URL: все страницы собираются плоскими файлами (`oferta.html`), но URL для клиента -- без расширения (`/oferta`), это делает правило в `eleventy.config.js`. Свой permalink в front-matter писать **не нужно**, разве лишь если страница нестандартная (как `error.njk` с `permalink: /error.html`) -- тогда укажите permalink.
+> Об URL: Eleventy по умолчанию собирает страницу `name.njk` в `name/index.html`, доступную по `/name/`. У оферты в [site/oferta.md](site/oferta.md) явно задан `permalink: /oferta.html`, поэтому ссылка ведёт на `/oferta.html`. Для нестандартного URL задавайте permalink явно; он нужен не только для `error.njk`.
 
 ## Разовая установка
 
@@ -42,7 +42,7 @@ npm run dev
 ```bash
 npm run build
 ```
-Собирает сайт в `dist/` -- удобно глянуть результат перед пушем.
+Собирает сайт в `dist/` -- удобно глянуть результат перед пушем. Перед PR или пушем запустите `npm run lint` (oxlint, stylelint и rumdl), затем `npm run build`. Сообщения коммитов оформляйте по Conventional Commits; подробности -- в [AGENTS.md](AGENTS.md).
 
 ## Документация на сборщик сайта
 

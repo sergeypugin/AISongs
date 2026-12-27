@@ -40,7 +40,7 @@
 
 ## Форматы данных
 
-- meta.json: id (совпадает с именем каталога), title, who, featured, order,
+- meta.json: id (совпадает с именем каталога), title, who, order,
   fragmentStart (секунда, с которой стартует фрагмент).
   Отдельного конца фрагмента нет: фрагмент -- обычный трек, промотанный
   до fragmentStart
@@ -70,8 +70,8 @@
   снизу, drag за грип, сохранение в localStorage как {x, b}, старый формат
   {x, y} игнорируется, на мобильных всегда дефолт); при drag класс .dragging
   отключает переходы; окно таскается за верхнюю хваталку отдельно от бара
-  (player-pos-open), при сворачивании бар возвращается на свое место;
-  размеры состояний задублены в JS и CSS (400/72 бар,
+  (player-pos-open); после перетаскивания окна бар при сворачивании наследует
+  его позицию; размеры состояний задублены в JS и CSS (400/72 бар,
   130 hover, 460/640 окно) -- менять синхронно; ширина бара -- проценты
   и viewSize() из clientWidth, не 100vw/innerWidth (иначе панель наползает
   на полосу прокрутки и вылезает за контентную колонку)
@@ -87,7 +87,7 @@
 
 1. `npm run lint` -- oxlint (js), stylelint (css, строгое правило цветов),
    rumdl (markdown) -- всё должно быть чистым
-2. `npm run build` -- сборка должна пройти без ошибок валидации
+2. `npm run build` -- сборка должна пройти без ошибок валидации; для проверки чистоты результата можно удалить или очистить `dist/` и пересобрать
 3. браузерный прогон на раздаче `dist/` (сервер запускать скрыто, см. ниже):
    чат, плеер (фрагмент и полная версия), лента, examples, оферта
 
@@ -96,7 +96,7 @@
 Раздавать dist тихо, без открывающихся окон:
 
 ```bash
-powershell.exe -NoProfile -Command "Start-Process -FilePath 'C:\Program Files\nodejs\npx.cmd' -ArgumentList 'serve','dist','-l','PORT' -WorkingDirectory 'C:\Users\serge\Storage\GitHub\AISongs' -WindowStyle Hidden"
+powershell.exe -NoProfile -Command "Start-Process -FilePath 'C:\Program Files\nodejs\npx.cmd' -ArgumentList 'serve','dist','-l','8099' -WorkingDirectory 'C:\Users\serge\Storage\GitHub\AISongs' -WindowStyle Hidden"
 ```
 
 `npx serve` вpty умирает между вызовами терминала; `cmd /c start /min`
