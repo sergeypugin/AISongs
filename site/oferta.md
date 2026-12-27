@@ -1,5 +1,5 @@
 ---
-title: Публичная оферта на оказание услуг по созданию персонализированных песен
+title: Публичная оферта
 layout: base.njk
 permalink: /oferta.html
 prose: true
@@ -64,5 +64,4 @@ description: "Условия оказания услуг по созданию �
 
 - Исполнитель: Пугина Светлана Вардкесовна (плательщик НПД / самозанятая)
 - ИНН: 781142224470
-- E-mail для обращений: [svetlana-pugina@yandex.ru](mailto:svetlana-pugina@yandex.ru)
 - Профиль на Авито: [https://www.avito.ru/brands/ff86884f7681a1f3ebd007f200e25e58?src=sharing](https://www.avito.ru/brands/ff86884f7681a1f3ebd007f200e25e58?src=sharing)

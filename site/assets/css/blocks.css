@@ -70,11 +70,6 @@
   cursor: pointer;
 }
 
-.btn:focus-visible {
-  outline: 2px solid var(--rose-deep);
-  outline-offset: 2px;
-}
-
 .btn-primary {
   position: relative;
   overflow: hidden;
@@ -83,6 +78,8 @@
   font-weight: 600;
   box-shadow: var(--shadow-btn);
 }
+
+/* sheen-блик -- дубль с .back-to-top-btn::after ниже, менять синхронно */
 
 .btn-primary::after {
   content: "";
@@ -265,7 +262,7 @@
   color: var(--brown);
 }
 
-.card .muted {
+.muted {
   color: var(--brown);
   font-size: 13px;
 }
@@ -421,7 +418,7 @@
   justify-content: center;
   box-shadow: var(--shadow-top-btn);
   cursor: pointer;
-  transition: all .3s ease;
+  transition: opacity .3s ease, visibility .3s ease, width .3s ease, border-radius .3s ease;
   overflow: hidden;
   position: fixed;
   bottom: 30px;
@@ -445,6 +442,8 @@
   fill: var(--on-rose);
   transition: transform .3s ease;
 }
+
+/* sheen-блик -- дубль с .btn-primary::after выше, менять синхронно */
 
 .back-to-top-btn::after {
   content: "";
@@ -476,13 +475,21 @@
   content: "Наверх ↑";
   color: var(--on-rose);
   font-size: 0;
-  transition: all .3s ease;
+  transition: bottom .3s ease, font-size .3s ease;
 }
 
 .back-to-top-btn:hover::before {
   font-size: 13px;
   opacity: 1;
   bottom: unset;
+}
+
+/* пока плеер висит внизу, кнопка «наверх» не нужна; перекрывает .visible
+   по специфичности (body:has весомее двух классов), не по порядку файлов */
+
+body:has(.player.on) .back-to-top-btn {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* оферта и типовые страницы */

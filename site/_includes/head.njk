@@ -2,6 +2,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {%- set pageDesc = description or "Персональная песня-поздравление: текст по вашей истории, музыка и голос под настроение и повод" %}
 <meta name="description" content="{{ pageDesc }}">
+{%- if noindex %}
+<meta name="robots" content="noindex, nofollow">
+{%- endif %}
 {%- if title and title != site.name %}
 {%- set pageTitle = title ~ " | " ~ site.name %}
 {%- else %}
@@ -19,6 +22,10 @@
 <meta property="og:description" content="{{ pageDesc }}">
 <meta property="og:url" content="{{ site.baseUrl }}{{ page.url }}">
 <meta property="og:image" content="{{ site.baseUrl }}/assets/img/hero.png">
+<meta property="og:image:width" content="687">
+<meta property="og:image:height" content="1031">
+<meta property="og:image:alt" content="Подарок в крафтовой бумаге с золотой лентой">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="ru_RU">
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <link rel="stylesheet" href="/assets/css/tokens.css">

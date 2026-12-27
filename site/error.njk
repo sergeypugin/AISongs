@@ -3,6 +3,7 @@ title: Страница не найдена
 layout: base.njk
 permalink: /error.html
 description: Страница не найдена
+noindex: true
 ---
 
 <section class="hero error-page">
@@ -18,12 +19,16 @@ description: Страница не найдена
 
 <script>
   // Статический хостинг отдаёт эту страницу по любому несуществующему пути,
-  // оставляя исходный адрес в адресной строке. Пробуем добавить слеш:
-  // /examples -> /examples/ (на каталог без слеша хостинг может не ответить).
+  // оставляя исходный адрес в адресной строке. Сначала пробуем каталог со слешем,
+  // затем, если он тоже вернул эту страницу, статический файл с расширением .html.
   (function () {
     var path = window.location.pathname;
-    if (!path.endsWith("/") && path !== "/error.html") {
-      window.location.replace(path + "/");
+    if (path !== "/error.html" && path !== "/" && !path.endsWith(".html")) {
+      if (!path.endsWith("/")) {
+        window.location.replace(path + "/");
+      } else {
+        window.location.replace(path.slice(0, -1) + ".html");
+      }
     }
   })();
 </script>

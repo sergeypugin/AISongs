@@ -5,6 +5,25 @@ description: "Персональные песни-поздравления на 
 ---
 {%- from "icons.njk" import play %}
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Персональная песня-поздравление",
+  "provider": {
+    "@type": "Person",
+    "name": "Пугина Светлана"
+  },
+  "areaServed": "RU",
+  "offers": {
+    "@type": "Offer",
+    "price": 1000,
+    "priceCurrency": "RUB",
+    "url": "https://pesnya-ot-dushi.ru/"
+  }
+}
+</script>
+
 <section class="hero">
   <div class="hero-text">
     <h1>{{ site.tagline }}</h1>
@@ -13,7 +32,7 @@ description: "Персональные песни-поздравления на 
       <a class="btn btn-primary" href="#contacts">Заказать песню</a>
       <a class="btn-text" href="#demo">Послушать примеры</a>
     </div>
-    <p class="price-hint">Цена — {{ site.price }}, {{ site.priceNote }}</p>
+    <p class="price-hint">Цена — {{ site.price }}</p>
   </div>
   <div class="hero-photo">
     <img src="/assets/img/hero.webp" alt="Подарок с золотой лентой" width="687" height="1031">

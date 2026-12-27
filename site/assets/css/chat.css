@@ -31,12 +31,6 @@
   overflow: hidden;
 }
 
-.chat-head .avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .chat-head .name {
   font-size: 14px;
   font-weight: 700;
@@ -270,19 +264,28 @@
   overflow: hidden;
 }
 
-.song[data-clamp]::after {
-  content: "развернуть текст";
+/* шеврон подсказки -- инлайн-svg из chat.njk, цвет через currentColor:
+   в data-URI цвет мимо tokens.css, stylelint к url() слеп. Подпись и
+   поворот шеврона переключает класс open от text-toggle.js */
+
+.song-toggle {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   margin-top: 8px;
-  padding-left: 16px;
   font-size: 12px;
   font-weight: 700;
   color: var(--rose-deep);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24'%3E%3Cpath d='M5 9l7 7 7-7' fill='none' stroke='%23c95a72' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") left center / 10px 10px no-repeat;
 }
 
-.song[data-clamp].open::after {
+.song-toggle::after {
+  content: "развернуть текст";
+}
+
+.song[data-clamp].open .song-toggle::after {
   content: "свернуть текст";
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24'%3E%3Cpath d='M5 15l7-7 7 7' fill='none' stroke='%23c95a72' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.song[data-clamp].open .song-toggle svg {
+  transform: rotate(180deg);
 }
