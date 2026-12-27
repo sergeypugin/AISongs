@@ -18,12 +18,25 @@
   const currentEl = modal.querySelector("[data-player-current]");
   const totalEl = modal.querySelector("[data-player-total]");
   const toggleEl = modal.querySelector("[data-player-toggle]");
+  const repeatEl = modal.querySelector("[data-player-repeat]");
+  const shuffleEl = modal.querySelector("[data-player-shuffle]");
+  const toastEl = modal.querySelector("[data-player-toast]");
+  const miniEl = document.querySelector("[data-player-mini]");
+  const miniTitleEl = document.querySelector("[data-player-mini-title]");
+  const miniTimeEl = document.querySelector("[data-player-mini-time]");
+  const miniFillEl = document.querySelector("[data-player-mini-fill]");
+  const miniToggleEl = document.querySelector("[data-player-mini-toggle]");
 
   let audio = null;
   let currentSrc = null;
   let startAt = 0;
   let paused = false;
   let progressTimer = null;
+  let repeatMode = "off";
+  let shuffleOn = false;
+  let history = [];
+  let toastTimer = null;
+  let colorsToken = 0;
 
   function emit(name) {
     document.dispatchEvent(new CustomEvent("song-audio-" + name));
@@ -53,20 +66,12 @@
     });
   }
 
-  function updateChips() {
-    if (!currentSrc || !audio) return;
-    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
-    const progress = Math.min(1, audio.currentTime / audio.duration);
-    chipsFor(currentSrc).forEach(function (chip) {
-      const wave = chip.querySelector(".wave");
-      if (wave) wave.style.setProperty("--wave", (progress * 100).toFixed(1) + "%");
-    });
-  }
-
   function renderModal() {
     const duration = Number.isFinite(audio && audio.duration) ? audio.duration : 0;
     const progress = duration > 0 ? Math.max(0, Math.min(1, audio.currentTime / duration)) : 0;
     fillEl.style.width = (progress * 100).toFixed(1) + "%";
+    miniFillEl.style.width = (progress * 100).toFixed(1) + "%";
+    miniTimeEl.textContent = formatTime(audio.currentTime) + " / " + formatTime(duration);
     barEl.setAttribute("aria-valuenow", Math.round(progress * 100));
     currentEl.textContent = formatTime(audio.currentTime);
     if (duration > 0) totalEl.textContent = formatTime(duration);
@@ -75,7 +80,6 @@
   function progressTick() {
     if (!audio || paused) return;
     renderModal();
-    updateChips();
     updateKaraoke();
   }
 
@@ -94,14 +98,21 @@
       audio = null;
     }
     renderChips(false);
-    chipsFor(currentSrc).forEach(function (chip) {
-      const wave = chip.querySelector(".wave");
-      if (wave) wave.style.setProperty("--wave", "0%");
-    });
     currentSrc = null;
     startAt = 0;
     paused = false;
+    history = [];
+    miniEl.classList.remove("on");
+    modal.classList.remove("paused");
     if (wasPlaying) emit("stop");
+  }
+
+  function syncPauseUi() {
+    modal.classList.toggle("paused", paused);
+    miniEl.classList.toggle("paused", paused);
+    const label = paused ? "Продолжить" : "Пауза";
+    toggleEl.setAttribute("aria-label", label);
+    miniToggleEl.setAttribute("aria-label", label);
   }
 
   function pause() {
@@ -109,7 +120,7 @@
     audio.pause();
     paused = true;
     renderChips(false);
-    modal.classList.add("paused");
+    syncPauseUi();
   }
 
   function resume() {
@@ -119,10 +130,13 @@
     });
     paused = false;
     renderChips(true);
-    modal.classList.remove("paused");
+    syncPauseUi();
   }
 
   let activeLine = null;
+  let keepAlive = false;
+  let minimized = false;
+  let seeked = false;
 
   // Текст в плеере: строки sync.json (текст + тайминги); gap -- отступ перед
   // строкой. Подсветка включается всегда, тайминги есть у каждой строки.
@@ -167,15 +181,14 @@
 
   const FALLBACK_COVER = "/assets/img/hero.webp";
 
-  // Подсветка панели в тон обложки: приоритет у accent из meta.json,
-  // иначе усреднённый цвет картинки.
-  function applyTint(song, src) {
-    if (song.accent && /^#[0-9a-f]{6}$/i.test(song.accent)) {
-      modal.style.setProperty("--cover-tint", song.accent);
-      return;
-    }
+  // Фон плеера: усреднённые цвета верхней и нижней полосы обложки (по 40%
+  // высоты); приглушение к тёмной базе делает CSS через color-mix.
+  // token отбрасывает запоздалый onload обложки предыдущего трека
+  function applyColors(song, src) {
+    const token = ++colorsToken;
     const img = new Image();
     img.onload = function () {
+      if (token !== colorsToken) return;
       const grid = 10;
       const canvas = document.createElement("canvas");
       canvas.width = grid;
@@ -183,27 +196,38 @@
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, grid, grid);
       const data = ctx.getImageData(0, 0, grid, grid).data;
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      for (let i = 0; i < data.length; i += 4) {
+      // переменные на <html>: их видят и модалка, и мини-бар
+      document.documentElement.style.setProperty("--player-img-top", averageRows(data, grid, 0, 4));
+      document.documentElement.style.setProperty("--player-img-bottom", averageRows(data, grid, 6, 10));
+    };
+    img.src = src;
+  }
+
+  function averageRows(data, grid, from, to) {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let count = 0;
+    for (let y = from; y < to; y++) {
+      for (let x = 0; x < grid; x++) {
+        const i = (y * grid + x) * 4;
         r += data[i];
         g += data[i + 1];
         b += data[i + 2];
+        count++;
       }
-      const px = data.length / 4;
-      modal.style.setProperty("--cover-tint", "rgb(" + Math.round(r / px) + ", " + Math.round(g / px) + ", " + Math.round(b / px) + ")");
-    };
-    img.src = src;
+    }
+    return "rgb(" + Math.round(r / count) + ", " + Math.round(g / count) + ", " + Math.round(b / count) + ")";
   }
 
   function showSong(song) {
     titleEl.textContent = song.title;
     whoEl.textContent = song.who;
+    miniTitleEl.textContent = song.title;
     renderLyrics(song);
     const cover = song.cover || FALLBACK_COVER;
     coverEl.src = cover;
-    applyTint(song, cover);
+    applyColors(song, cover);
   }
 
   function play(src, start) {
@@ -226,12 +250,15 @@
 
     currentSrc = src;
     startAt = start;
+    seeked = false;
     showSong(song);
     totalEl.textContent = "0:00";
     currentEl.textContent = "0:00";
     fillEl.style.width = "0%";
-    modal.classList.remove("paused");
-    if (!modal.open) modal.showModal();
+    miniFillEl.style.width = "0%";
+    miniTimeEl.textContent = "0:00 / 0:00";
+    syncPauseUi();
+    if (!modal.open && !minimized) modal.showModal();
 
     audio = new Audio(src);
     audio.volume = 1;
@@ -240,7 +267,20 @@
       if (audio === el) finish();
     });
     el.addEventListener("ended", function () {
-      if (audio === el) finish();
+      if (audio !== el) return;
+      // режимы повтора: один трек -- рестарт, очередь -- следующий по кругу
+      if (repeatMode === "one") {
+        el.currentTime = 0;
+        el.play().catch(function () {
+          finish();
+        });
+        return;
+      }
+      if (repeatMode === "all") {
+        step(1);
+        return;
+      }
+      finish();
     });
     el.addEventListener("loadedmetadata", function () {
       if (audio === el) renderModal();
@@ -253,10 +293,12 @@
     el.addEventListener("canplay", function onCanPlay() {
       el.removeEventListener("canplay", onCanPlay);
       if (audio !== el) return;
-      if (startAt > 0 && Number.isFinite(el.duration)) {
+      if (!seeked && Number.isFinite(el.duration) && el.currentTime < startAt) {
         el.currentTime = Math.min(startAt, Math.max(0, el.duration - 0.05));
       }
       updateKaraoke();
+      // пауза могла наступить, пока трек грузился: не включаем звук вопреки ей
+      if (paused) return;
       el.play().catch(function () {
         if (audio === el) finish();
       });
@@ -264,11 +306,33 @@
     el.load();
   }
 
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove("show");
+    }, 1400);
+  }
+
   function step(delta) {
     if (!currentSrc) return;
     const index = songs.findIndex(function (song) { return song.audio === currentSrc; });
     if (index === -1) return;
-    const next = songs[(index + delta + songs.length) % songs.length];
+    let next;
+    if (shuffleOn && delta > 0 && songs.length > 1) {
+      let candidate;
+      do {
+        candidate = songs[Math.floor(Math.random() * songs.length)];
+      } while (candidate.audio === currentSrc);
+      history.push(currentSrc);
+      if (history.length > 50) history.shift();
+      next = candidate;
+    } else if (shuffleOn && delta < 0 && history.length) {
+      next = bySrc.get(history.pop()) || songs[(index - 1 + songs.length) % songs.length];
+    } else {
+      next = songs[(index + delta + songs.length) % songs.length];
+    }
     play(next.audio, 0);
   }
 
@@ -281,11 +345,53 @@
       return;
     }
 
+    // Свернуть: диалог закрываем, но звук продолжается -- открытый modal
+    // dialog с display:none ломает hit-test страницы (top layer), поэтому
+    // прячем мини-баром, а не классом
+    const min = event.target.closest("[data-player-min]");
+    if (min) {
+      if (modal.open) {
+        keepAlive = true;
+        modal.close();
+      }
+      minimized = true;
+      miniEl.classList.add("on");
+      syncPauseUi();
+      return;
+    }
+
+    const mini = event.target.closest("[data-player-mini]");
+    if (mini) {
+      if (event.target.closest("[data-player-mini-toggle]")) {
+        if (paused) resume();
+        else pause();
+        return;
+      }
+      minimized = false;
+      if (!modal.open) modal.showModal();
+      miniEl.classList.remove("on");
+      return;
+    }
+
     const chip = event.target.closest("[data-audio]");
     if (!chip) return;
     event.preventDefault();
+    minimized = false;
 
     play(chip.dataset.audio, Number.parseFloat(chip.dataset.start || "0") || 0);
+  });
+
+  // Клик по строке текста -- перемотка; состояние паузы не меняется
+  lyricsEl.addEventListener("click", function (event) {
+    if (!(event.target instanceof Element)) return;
+    const line = event.target.closest(".lyric-line");
+    if (!line || !audio) return;
+    const start = Number(line.dataset.start);
+    if (!Number.isFinite(start)) return;
+    audio.currentTime = Math.min(start, Math.max(0, (Number.isFinite(audio.duration) ? audio.duration : 0) - 0.05));
+    seeked = true;
+    renderModal();
+    updateKaraoke();
   });
 
   toggleEl.addEventListener("click", function () {
@@ -301,7 +407,37 @@
     step(1);
   });
 
+  repeatEl.addEventListener("click", function () {
+    repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
+    repeatEl.dataset.mode = repeatMode;
+    repeatEl.setAttribute("aria-pressed", repeatMode === "off" ? "false" : "true");
+    showToast(repeatMode === "all" ? "Повтор очереди" : repeatMode === "one" ? "Повтор трека" : "Без повтора");
+  });
+
+  shuffleEl.addEventListener("click", function () {
+    shuffleOn = !shuffleOn;
+    shuffleEl.dataset.on = shuffleOn ? "true" : "false";
+    shuffleEl.setAttribute("aria-pressed", shuffleOn ? "true" : "false");
+    showToast(shuffleOn ? "Случайный порядок" : "По порядку");
+  });
+
+  // мини-бар не кнопка: Enter и пробел разворачивают вручную
+  miniEl.addEventListener("keydown", function (event) {
+    if (event.target !== miniEl) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    minimized = false;
+    if (!modal.open) modal.showModal();
+    miniEl.classList.remove("on");
+  });
+
   modal.addEventListener("close", function () {
+    // Сворачивание тоже проходит через close(): не останавливаем звук,
+    // мини-бар продолжает жить
+    if (keepAlive) {
+      keepAlive = false;
+      return;
+    }
     stop();
   });
 
@@ -311,8 +447,8 @@
     const fraction = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = fraction * audio.duration;
+      seeked = true;
       renderModal();
-      updateChips();
       updateKaraoke();
     }
   }
@@ -338,8 +474,8 @@
     if (!skip) return;
     event.preventDefault();
     audio.currentTime = Math.max(0, audio.currentTime + skip);
+    seeked = true;
     renderModal();
-    updateChips();
     updateKaraoke();
   });
 })();

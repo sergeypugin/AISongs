@@ -19,43 +19,7 @@
     <svg class="svgIcon" viewBox="0 0 384 512" aria-hidden="true"><path d="M214.6 41.4c-12.5-12.5-32.8-12.5-45.3 0l-160 160c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L160 141.2V448c0 17.7 14.3 32 32 32s32-14.3 32-32V141.2L329.4 246.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-160-160z"></path></svg>
   </button>
 
-  <dialog class="player-modal" data-player-modal aria-label="Плеер">
-    <div class="player-panel">
-      <button class="player-close" data-player-close aria-label="Закрыть плеер">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      </button>
-      <img class="player-cover" data-player-cover src="/assets/img/hero.png" alt="" width="220" height="220">
-      <div class="player-meta">
-        <div class="player-title" data-player-title></div>
-        <div class="player-who" data-player-who></div>
-      </div>
-      <div class="player-progress">
-        <div class="player-bar" data-player-bar role="slider" aria-label="Позиция в треке" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-          <div class="player-fill" data-player-fill></div>
-        </div>
-        <div class="player-times">
-          <span data-player-current>0:00</span>
-          <span data-player-total></span>
-        </div>
-      </div>
-      <div class="player-controls">
-        <button class="player-skip" data-player-prev aria-label="Предыдущая песня">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M20 5l-11 7 11 7z" fill="currentColor"/></svg>
-        </button>
-        <button class="player-toggle" data-player-toggle aria-label="Пауза">
-          <svg class="icon-pause" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3.2v14H8zM12.8 5H16v14h-3.2z" fill="currentColor"/></svg>
-          <svg class="icon-play" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-        </button>
-        <button class="player-skip" data-player-next aria-label="Следующая песня">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M4 5l11 7-11 7z" fill="currentColor"/></svg>
-        </button>
-      </div>
-      <div class="player-lyrics" data-player-lyrics></div>
-    </div>
-  </dialog>
-
-  <script type="application/json" id="songs-data">{{ songs.all | tojson | safe }}</script>
-  <script src="/assets/js/player.js"></script>
+  {% include "player.njk" %}
   <script src="/assets/js/ribbon.js"></script>
   <script src="/assets/js/text-toggle.js"></script>
   <script src="/assets/js/top.js"></script>

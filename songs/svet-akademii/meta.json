@@ -4,6 +4,5 @@
   "who": "поздравление коллегам",
   "featured": false,
   "order": 3,
-  "fragmentStart": 55,
-  "accent": "#404a63"
+  "fragmentStart": 55
 }

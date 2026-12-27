@@ -1,0 +1,460 @@
+/* модальный плеер: тёмная база с градиентом цветов обложки */
+
+body:has(.player-modal[open]) {
+  overflow: hidden;
+}
+
+.player-modal {
+  border: none;
+  padding: 0;
+  border-radius: 24px;
+  background:
+    radial-gradient(110% 42% at 50% 27%, color-mix(in srgb, var(--player-img-top, var(--brown)) 44%, transparent) 0%, transparent 74%),
+    radial-gradient(150% 30% at 50% 104%, color-mix(in srgb, var(--player-img-bottom, var(--brown)) 38%, transparent) 0%, transparent 80%),
+    var(--night);
+  color: var(--on-night);
+  width: min(420px, calc(100vw - 32px));
+  height: min(780px, calc(100dvh - 32px));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
+}
+
+.player-modal::backdrop {
+  background: rgba(14, 9, 4, .72);
+}
+
+.player-modal[open] {
+  animation: player-in 280ms ease-out;
+}
+
+@keyframes player-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.player-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px 24px;
+  height: 100%;
+  position: relative;
+}
+
+.player-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.player-min,
+.player-close {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--on-night);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 150ms ease-out;
+}
+
+.player-min:hover,
+.player-close:hover {
+  opacity: .7;
+}
+
+.player-cover-box {
+  width: 224px;
+  height: 224px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.player-cover {
+  width: 224px;
+  height: 224px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+  transition: width 450ms ease, height 450ms ease;
+}
+
+.player-modal.paused .player-cover {
+  width: 188px;
+  height: 188px;
+}
+
+.player-meta {
+  width: 100%;
+  text-align: left;
+}
+
+.player-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--on-night);
+}
+
+.player-who {
+  font-size: 14px;
+  color: var(--on-night-dim);
+  margin-top: 2px;
+}
+
+.player-progress {
+  width: 100%;
+}
+
+.player-bar {
+  position: relative;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.player-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--on-night-line);
+}
+
+.player-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--on-night);
+  width: 0%;
+}
+
+.player-fill::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--on-night);
+}
+
+.player-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--on-night-dim);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.player-controls {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* режимы -- по краям ряда, средняя группа остаётся по центру */
+
+.player-controls .player-side:first-child {
+  margin-right: auto;
+}
+
+.player-controls .player-side:last-child {
+  margin-left: auto;
+}
+
+/* заливные иконки в цвет кнопки (у path в разметке атрибута fill нет) */
+
+.player-controls svg {
+  fill: currentColor;
+}
+
+/* боковые кнопки режимов: всегда белые, состояние показывает иконка */
+
+.player-side {
+  width: 42px;
+  height: 42px;
+  border: none;
+  background: transparent;
+  color: var(--on-night);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-side .icon-repeat-all,
+.player-side .icon-repeat-one,
+.player-side .icon-shuffle-on {
+  display: none;
+}
+
+.player-side[data-mode="all"] .icon-repeat {
+  display: none;
+}
+
+.player-side[data-mode="all"] .icon-repeat-all {
+  display: block;
+}
+
+.player-side[data-mode="one"] .icon-repeat {
+  display: none;
+}
+
+.player-side[data-mode="one"] .icon-repeat-one {
+  display: block;
+}
+
+.player-side[data-on="true"] .icon-shuffle {
+  display: none;
+}
+
+.player-side[data-on="true"] .icon-shuffle-on {
+  display: block;
+}
+
+/* короткое сообщение о смене режима */
+
+.player-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 116px;
+  z-index: 5;
+  transform: translateX(-50%) translateY(4px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--brown);
+  color: var(--on-night);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+.player-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.player-skip {
+  width: 46px;
+  height: 46px;
+  border: none;
+  background: transparent;
+  color: var(--on-night);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 150ms ease-out;
+}
+
+.player-skip:hover {
+  opacity: .75;
+}
+
+.player-toggle {
+  width: 58px;
+  height: 58px;
+  border: none;
+  background: transparent;
+  color: var(--on-night);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 150ms ease-out;
+}
+
+.player-toggle:hover {
+  opacity: .8;
+}
+
+.player-toggle .icon-play {
+  display: none;
+}
+
+.player-modal.paused .player-toggle .icon-play {
+  display: block;
+}
+
+.player-modal.paused .player-toggle .icon-pause {
+  display: none;
+}
+
+/* текст караоке: без подложки и скроллбара, края растворяются маской,
+   клик по строке перематывает */
+
+.player-lyrics {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  white-space: pre-line;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-night-dim);
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 6px 2px 12px;
+  mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+}
+
+.player-lyrics::-webkit-scrollbar {
+  display: none;
+}
+
+/* одинаковый вес у всех строк: активная строка не должна менять
+   раскладку переносов */
+
+.player-lyrics .lyric-line {
+  margin: 0;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--on-night-dim);
+  transition: color 200ms ease-out;
+}
+
+.player-lyrics .lyric-line:hover {
+  color: var(--on-night);
+}
+
+.player-lyrics .lyric-line.active {
+  color: var(--on-night);
+}
+
+.player-lyrics .lyric-gap {
+  height: 22px;
+}
+
+@media (max-width: 560px) {
+  .player-modal {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+}
+
+/* мини-бар свернутого плеера: музыка играет, клик по бару -- развернуть */
+
+body:has(.player-mini.on) .back-to-top-btn {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.player-mini {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 60;
+  width: min(520px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--player-img-bottom, var(--brown)) 30%, var(--night));
+  color: var(--on-night);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+  cursor: pointer;
+  overflow: hidden;
+  transform: translate(-50%, calc(100% + 48px));
+  visibility: hidden;
+  transition: transform 300ms ease, visibility 300ms;
+}
+
+.player-mini.on {
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+
+/* полоса проигрывания -- по нижнему краю */
+
+.player-mini-fill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0%;
+  background: var(--on-night);
+  border-radius: 0 2px 0 0;
+}
+
+.player-mini-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-mini-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-mini-time {
+  font-size: 12px;
+  color: var(--on-night-dim);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.player-mini-toggle {
+  width: 46px;
+  height: 46px;
+  border: none;
+  background: transparent;
+  color: var(--on-night);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.player-mini-toggle .icon-play {
+  display: none;
+}
+
+.player-mini.paused .player-mini-toggle .icon-play {
+  display: block;
+}
+
+.player-mini.paused .player-mini-toggle .icon-pause {
+  display: none;
+}

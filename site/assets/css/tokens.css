@@ -19,6 +19,10 @@
   --ok: #1e6b34;
   --ok-bg: #e7f4ea;
   --ok-line: #b7ddc0;
+  --night: #191009;
+  --on-night: #ffffff;
+  --on-night-dim: rgba(255, 255, 255, .48);
+  --on-night-line: rgba(255, 255, 255, .26);
   --font-head: "Comfortaa", sans-serif;
   --font-body: "Nunito", sans-serif;
 }

@@ -11,10 +11,12 @@
   Object Storage на pesnya-ot-dushi.ru
 - страницы: [site/index.njk](site/index.njk), [site/examples.njk](site/examples.njk),
   [site/oferta.md](site/oferta.md), [site/error.njk](site/error.njk);
-  общий каркас `site/_includes/base.njk` (+ head, header, footer)
+  общий каркас `site/_includes/base.njk` (+ head, header, footer),
+  плеер (модалка, мини-бар, songs-data, player.js) -- целиком в
+  `site/_includes/player.njk`, подключается одной строкой из base.njk
 - стили: `site/assets/css/` -- tokens.css (единственный источник цветов),
-  base.css (каркас), blocks.css (блоки), fonts.css. В вёрстке цветов
-  хардкодить нельзя, только var(--...) из tokens.css
+  base.css (каркас), blocks.css (блоки), player.css (плеер и мини-бар),
+  fonts.css. В вёрстке цветов хардкодить нельзя, только var(--...) из tokens.css
 - скрипты: `site/assets/js/` -- player.js (плеер-модалка), ribbon.js (лента),
   text-toggle.js (сворачивание текста в чате), top.js (кнопка «наверх»)
 - песни: `songs/<id>/` -- audio.mp3, meta.json, sync.json, необязательная
@@ -26,8 +28,7 @@
 ## Форматы данных
 
 - meta.json: id (совпадает с именем каталога), title, who, featured, order,
-  fragmentStart (секунда, с которой стартует фрагмент), необязательный accent
-  (hex -- цвет фона панели плеера; без него берётся усреднённый цвет обложки).
+  fragmentStart (секунда, с которой стартует фрагмент).
   Отдельного конца фрагмента нет: фрагмент -- обычный трек, промотанный
   до fragmentStart
 - sync.json: массив {start, end, text, gap?} по всем спетым строкам --
