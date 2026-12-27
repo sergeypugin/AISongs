@@ -309,7 +309,7 @@ import { applyCoverColors } from "./player-colors.js";
     if (queue.isRendered()) queue.render(currentSrc);
   }
 
-  function play(src, start, auto, nextTab, force, keepOnPlayError) {
+  function play(src, start, auto, nextTab, force, keepOnPlayError, openPlayer) {
     const song = bySrc.get(src);
     if (!song) return;
     restored = null;
@@ -346,7 +346,7 @@ import { applyCoverColors } from "./player-colors.js";
     if (!shell.classList.contains("on")) position.placeHome();
     shell.classList.add("on");
     // авто-переход очереди не разворачивает свернутую панель
-    if (!auto) expand();
+    if (!auto || openPlayer) expand();
 
     audio = new Audio(src);
     audio.volume = 1;
@@ -644,6 +644,6 @@ import { applyCoverColors } from "./player-colors.js";
   restoreModes();
   const songId = window.location.pathname === "/" ? window.location.hash.slice(1) : "";
   const linkedSong = songs.find(function (song) { return song.id === songId; });
-  if (linkedSong) play(linkedSong.audio, 0, true, "about", false, true);
+  if (linkedSong) play(linkedSong.audio, 0, true, "about", false, true, true);
   else restoreLast();
 })();
