@@ -1,31 +1,26 @@
-// Единый плеер: кнопки-чипы (карточки, чат, примеры) и модальное окно
-// управляют одним воспроизведением. Открывается обычный трек, промотанный
-// до точки старта чипа (фрагмент -- с fragmentStart, полная -- с нуля).
+// Единый плеер: кнопки-чипы (карточки, чат, примеры) и плавающая панель
+// управляют одним воспроизведением. Панель -- один элемент: компактный бар
+// разворачивается в большое окно и сжимается обратно (классы on/open).
 (function () {
   const dataEl = document.getElementById("songs-data");
-  const modal = document.querySelector("[data-player-modal]");
-  if (!dataEl || !modal) return;
+  const shell = document.querySelector("[data-player]");
+  if (!dataEl || !shell) return;
 
   const songs = JSON.parse(dataEl.textContent);
   const bySrc = new Map(songs.map((song) => [song.audio, song]));
 
-  const titleEl = modal.querySelector("[data-player-title]");
-  const whoEl = modal.querySelector("[data-player-who]");
-  const coverEl = modal.querySelector("[data-player-cover]");
-  const lyricsEl = modal.querySelector("[data-player-lyrics]");
-  const barEl = modal.querySelector("[data-player-bar]");
-  const fillEl = modal.querySelector("[data-player-fill]");
-  const currentEl = modal.querySelector("[data-player-current]");
-  const totalEl = modal.querySelector("[data-player-total]");
-  const toggleEl = modal.querySelector("[data-player-toggle]");
-  const repeatEl = modal.querySelector("[data-player-repeat]");
-  const shuffleEl = modal.querySelector("[data-player-shuffle]");
-  const toastEl = modal.querySelector("[data-player-toast]");
-  const miniEl = document.querySelector("[data-player-mini]");
-  const miniTitleEl = document.querySelector("[data-player-mini-title]");
-  const miniTimeEl = document.querySelector("[data-player-mini-time]");
-  const miniFillEl = document.querySelector("[data-player-mini-fill]");
-  const miniToggleEl = document.querySelector("[data-player-mini-toggle]");
+  const coverEl = shell.querySelector("[data-player-cover]");
+  const titles = Array.from(shell.querySelectorAll("[data-player-title]"));
+  const whoEl = shell.querySelector("[data-player-who]");
+  const fills = Array.from(shell.querySelectorAll("[data-player-fill]"));
+  const toggles = Array.from(shell.querySelectorAll("[data-player-toggle]"));
+  const currentEl = shell.querySelector("[data-player-current]");
+  const totalEl = shell.querySelector("[data-player-total]");
+  const miniTimeEl = shell.querySelector("[data-player-mini-time]");
+  const barEl = shell.querySelector("[data-player-bar]");
+  const lyricsEl = shell.querySelector("[data-player-lyrics]");
+  const toastEl = shell.querySelector("[data-player-toast]");
+  const minibar = shell.querySelector("[data-player-minibar]");
 
   let audio = null;
   let currentSrc = null;
@@ -37,7 +32,10 @@
   let history = [];
   let toastTimer = null;
   let colorsToken = 0;
+  let activeLine = null;
+  let seeked = false;
 
+  // контракт для ribbon.js: события song-audio-start и song-audio-stop
   function emit(name) {
     document.dispatchEvent(new CustomEvent("song-audio-" + name));
   }
@@ -66,11 +64,12 @@
     });
   }
 
-  function renderModal() {
+  function renderProgress() {
     const duration = Number.isFinite(audio && audio.duration) ? audio.duration : 0;
     const progress = duration > 0 ? Math.max(0, Math.min(1, audio.currentTime / duration)) : 0;
-    fillEl.style.width = (progress * 100).toFixed(1) + "%";
-    miniFillEl.style.width = (progress * 100).toFixed(1) + "%";
+    fills.forEach(function (fill) {
+      fill.style.width = (progress * 100).toFixed(1) + "%";
+    });
     miniTimeEl.textContent = formatTime(audio.currentTime) + " / " + formatTime(duration);
     barEl.setAttribute("aria-valuenow", Math.round(progress * 100));
     currentEl.textContent = formatTime(audio.currentTime);
@@ -79,15 +78,24 @@
 
   function progressTick() {
     if (!audio || paused) return;
-    renderModal();
+    renderProgress();
     updateKaraoke();
   }
 
-  // Естественное завершение: закрываем окно. Событие close у dialog
-  // асинхронное, поэтому останавливаем звук до закрытия.
+  function expand() {
+    shell.classList.add("open");
+    updateKaraoke();
+  }
+
+  function collapse() {
+    shell.classList.remove("open");
+  }
+
+  // Естественное завершение очереди: прячем панель целиком
   function finish() {
     stop();
-    if (modal.open) modal.close();
+    shell.classList.remove("open");
+    shell.classList.remove("on");
   }
 
   function stop() {
@@ -102,17 +110,16 @@
     startAt = 0;
     paused = false;
     history = [];
-    miniEl.classList.remove("on");
-    modal.classList.remove("paused");
+    shell.classList.remove("paused");
     if (wasPlaying) emit("stop");
   }
 
   function syncPauseUi() {
-    modal.classList.toggle("paused", paused);
-    miniEl.classList.toggle("paused", paused);
+    shell.classList.toggle("paused", paused);
     const label = paused ? "Продолжить" : "Пауза";
-    toggleEl.setAttribute("aria-label", label);
-    miniToggleEl.setAttribute("aria-label", label);
+    toggles.forEach(function (btn) {
+      btn.setAttribute("aria-label", label);
+    });
   }
 
   function pause() {
@@ -132,11 +139,6 @@
     renderChips(true);
     syncPauseUi();
   }
-
-  let activeLine = null;
-  let keepAlive = false;
-  let minimized = false;
-  let seeked = false;
 
   // Текст в плеере: строки sync.json (текст + тайминги); gap -- отступ перед
   // строкой. Подсветка включается всегда, тайминги есть у каждой строки.
@@ -174,8 +176,12 @@
     activeLine = current;
     if (activeLine) {
       activeLine.classList.add("active");
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      activeLine.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      // у свернутой панели текста не видно: автоскролл страницы и самого
+      // .player по скрытым строкам сдвигал содержимое бара за край
+      if (shell.classList.contains("open")) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        activeLine.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      }
     }
   }
 
@@ -196,7 +202,7 @@
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, grid, grid);
       const data = ctx.getImageData(0, 0, grid, grid).data;
-      // переменные на <html>: их видят и модалка, и мини-бар
+      // переменные на <html>: их видит один плавающий элемент плеера
       document.documentElement.style.setProperty("--player-img-top", averageRows(data, grid, 0, 4));
       document.documentElement.style.setProperty("--player-img-bottom", averageRows(data, grid, 6, 10));
     };
@@ -221,16 +227,17 @@
   }
 
   function showSong(song) {
-    titleEl.textContent = song.title;
+    titles.forEach(function (el) {
+      el.textContent = song.title;
+    });
     whoEl.textContent = song.who;
-    miniTitleEl.textContent = song.title;
     renderLyrics(song);
     const cover = song.cover || FALLBACK_COVER;
     coverEl.src = cover;
     applyColors(song, cover);
   }
 
-  function play(src, start) {
+  function play(src, start, auto) {
     const song = bySrc.get(src);
     if (!song) return;
 
@@ -254,11 +261,14 @@
     showSong(song);
     totalEl.textContent = "0:00";
     currentEl.textContent = "0:00";
-    fillEl.style.width = "0%";
-    miniFillEl.style.width = "0%";
+    fills.forEach(function (fill) {
+      fill.style.width = "0%";
+    });
     miniTimeEl.textContent = "0:00 / 0:00";
     syncPauseUi();
-    if (!modal.open && !minimized) modal.showModal();
+    // авто-переход очереди не разворачивает свернутую панель
+    shell.classList.add("on");
+    if (!auto) shell.classList.add("open");
 
     audio = new Audio(src);
     audio.volume = 1;
@@ -268,7 +278,8 @@
     });
     el.addEventListener("ended", function () {
       if (audio !== el) return;
-      // режимы повтора: один трек -- рестарт, очередь -- следующий по кругу
+      // режимы повтора: один трек -- рестарт, очередь -- следующий по кругу;
+      // без повтора очередь доигрывается до конца и панель прячется
       if (repeatMode === "one") {
         el.currentTime = 0;
         el.play().catch(function () {
@@ -276,14 +287,15 @@
         });
         return;
       }
-      if (repeatMode === "all") {
-        step(1);
+      const isLast = songs[songs.length - 1].audio === currentSrc;
+      if (repeatMode === "all" || !isLast) {
+        step(1, true);
         return;
       }
       finish();
     });
     el.addEventListener("loadedmetadata", function () {
-      if (audio === el) renderModal();
+      if (audio === el) renderProgress();
     });
 
     renderChips(true);
@@ -315,7 +327,7 @@
     }, 1400);
   }
 
-  function step(delta) {
+  function step(delta, auto) {
     if (!currentSrc) return;
     const index = songs.findIndex(function (song) { return song.audio === currentSrc; });
     if (index === -1) return;
@@ -333,7 +345,7 @@
     } else {
       next = songs[(index + delta + songs.length) % songs.length];
     }
-    play(next.audio, 0);
+    play(next.audio, 0, auto);
   }
 
   document.addEventListener("click", function (event) {
@@ -341,44 +353,34 @@
 
     const close = event.target.closest("[data-player-close]");
     if (close) {
-      modal.close();
+      stop();
+      shell.classList.remove("open");
+      shell.classList.remove("on");
       return;
     }
 
-    // Свернуть: диалог закрываем, но звук продолжается -- открытый modal
-    // dialog с display:none ломает hit-test страницы (top layer), поэтому
-    // прячем мини-баром, а не классом
+    // Свернуть: панель сжимается в бар, звук продолжается
     const min = event.target.closest("[data-player-min]");
     if (min) {
-      if (modal.open) {
-        keepAlive = true;
-        modal.close();
-      }
-      minimized = true;
-      miniEl.classList.add("on");
-      syncPauseUi();
+      collapse();
       return;
     }
 
-    const mini = event.target.closest("[data-player-mini]");
+    const mini = event.target.closest("[data-player-minibar]");
     if (mini) {
-      if (event.target.closest("[data-player-mini-toggle]")) {
-        if (paused) resume();
-        else pause();
-        return;
-      }
-      minimized = false;
-      if (!modal.open) modal.showModal();
-      miniEl.classList.remove("on");
+      if (!event.target.closest("[data-player-toggle]")) expand();
       return;
     }
 
     const chip = event.target.closest("[data-audio]");
     if (!chip) return;
     event.preventDefault();
-    minimized = false;
 
     play(chip.dataset.audio, Number.parseFloat(chip.dataset.start || "0") || 0);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && shell.classList.contains("open")) collapse();
   });
 
   // Клик по строке текста -- перемотка; состояние паузы не меняется
@@ -390,23 +392,26 @@
     if (!Number.isFinite(start)) return;
     audio.currentTime = Math.min(start, Math.max(0, (Number.isFinite(audio.duration) ? audio.duration : 0) - 0.05));
     seeked = true;
-    renderModal();
+    renderProgress();
     updateKaraoke();
   });
 
-  toggleEl.addEventListener("click", function () {
-    if (!audio) return;
-    if (paused) resume();
-    else pause();
+  toggles.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!audio) return;
+      if (paused) resume();
+      else pause();
+    });
   });
 
-  modal.querySelector("[data-player-prev]").addEventListener("click", function () {
+  shell.querySelector("[data-player-prev]").addEventListener("click", function () {
     step(-1);
   });
-  modal.querySelector("[data-player-next]").addEventListener("click", function () {
+  shell.querySelector("[data-player-next]").addEventListener("click", function () {
     step(1);
   });
 
+  const repeatEl = shell.querySelector("[data-player-repeat]");
   repeatEl.addEventListener("click", function () {
     repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
     repeatEl.dataset.mode = repeatMode;
@@ -414,6 +419,7 @@
     showToast(repeatMode === "all" ? "Повтор очереди" : repeatMode === "one" ? "Повтор трека" : "Без повтора");
   });
 
+  const shuffleEl = shell.querySelector("[data-player-shuffle]");
   shuffleEl.addEventListener("click", function () {
     shuffleOn = !shuffleOn;
     shuffleEl.dataset.on = shuffleOn ? "true" : "false";
@@ -421,24 +427,12 @@
     showToast(shuffleOn ? "Случайный порядок" : "По порядку");
   });
 
-  // мини-бар не кнопка: Enter и пробел разворачивают вручную
-  miniEl.addEventListener("keydown", function (event) {
-    if (event.target !== miniEl) return;
+  // бар не кнопка: Enter и пробел разворачивают вручную
+  minibar.addEventListener("keydown", function (event) {
+    if (event.target !== minibar) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    minimized = false;
-    if (!modal.open) modal.showModal();
-    miniEl.classList.remove("on");
-  });
-
-  modal.addEventListener("close", function () {
-    // Сворачивание тоже проходит через close(): не останавливаем звук,
-    // мини-бар продолжает жить
-    if (keepAlive) {
-      keepAlive = false;
-      return;
-    }
-    stop();
+    expand();
   });
 
   function seekTo(clientX) {
@@ -448,7 +442,7 @@
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = fraction * audio.duration;
       seeked = true;
-      renderModal();
+      renderProgress();
       updateKaraoke();
     }
   }
@@ -475,7 +469,7 @@
     event.preventDefault();
     audio.currentTime = Math.max(0, audio.currentTime + skip);
     seeked = true;
-    renderModal();
+    renderProgress();
     updateKaraoke();
   });
 })();

@@ -1,5 +1,5 @@
-<dialog class="player-modal" data-player-modal aria-label="Плеер">
-  <div class="player-panel">
+<div class="player" data-player>
+  <div class="player-full">
     <div class="player-top">
       <button class="player-min" data-player-min aria-label="Свернуть плеер">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -8,9 +8,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
     </div>
-    <div class="player-cover-box">
-      <img class="player-cover" data-player-cover src="/assets/img/hero.webp" alt="" width="220" height="220">
-    </div>
+    <div class="player-cover-box" aria-hidden="true"></div>
     <div class="player-meta">
       <div class="player-title" data-player-title></div>
       <div class="player-who" data-player-who></div>
@@ -45,21 +43,21 @@
         <svg class="icon-shuffle-on" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(0 -1.2)"><path d="M 15.325 20.625 Q 14.875 20.625 14.588 20.337 T 14.3 19.613 Q 14.3 19.175 14.588 18.875 T 15.325 18.575 H17.025 L 13.7 15.275 Q 13.4 14.975 13.4 14.55 T 13.7 13.825 Q 14.025 13.525 14.45 13.512 T 15.175 13.8 L 18.55 17.1 V15.375 Q 18.55 14.925 18.85 14.637 T 19.6 14.35 Q 20.05 14.35 20.35 14.637 T 20.65 15.375 V19.45 Q 20.65 19.95 20.3 20.288 T 19.45 20.625 H15.325 Z M 3.7 20.3 Q 3.375 20 3.388 19.575 T 3.7 18.85 L 17.075 5.45 H15.325 Q 14.875 5.45 14.588 5.15 T 14.3 4.4 Q 14.3 3.95 14.6 3.65 T 15.35 3.35 H19.45 Q 19.95 3.35 20.3 3.7 T 20.65 4.55 V8.625 Q 20.65 9.075 20.35 9.375 T 19.6 9.675 Q 19.15 9.675 18.85 9.375 T 18.55 8.625 V6.925 L 5.15 20.325 Q 4.85 20.65 4.425 20.65 T 3.7 20.3 Z M 3.7 5.125 Q 3.4 4.825 3.4 4.4 T 3.7 3.65 Q 4 3.325 4.412 3.325 T 5.15 3.625 L 10.35 8.825 Q 10.675 9.175 10.675 9.588 T 10.375 10.3 Q 10.05 10.6 9.625 10.613 T 8.875 10.3 L 3.7 5.125 Z"/></g><circle cx="12" cy="22" r="1.5"/></svg>
       </button>
     </div>
-    <div class="player-toast" data-player-toast role="status"></div>
     <div class="player-lyrics" data-player-lyrics></div>
   </div>
-</dialog>
-
-<div class="player-mini" data-player-mini role="button" tabindex="0" aria-label="Развернуть плеер">
-  <button class="player-mini-toggle" data-player-mini-toggle aria-label="Пауза">
-    <svg class="icon-pause" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M 15.941 20.15 Q 14.965 20.15 14.27 19.452 Q 13.575 18.755 13.575 17.775 V6.225 Q 13.575 5.245 14.271 4.548 Q 14.966 3.85 15.942 3.85 H17.317 Q 18.294 3.85 18.985 4.548 Q 19.675 5.245 19.675 6.225 V17.775 Q 19.675 18.755 18.984 19.452 Q 18.293 20.15 17.316 20.15 H15.941 Z M 6.691 20.15 Q 5.715 20.15 5.02 19.452 Q 4.325 18.755 4.325 17.775 V6.225 Q 4.325 5.245 5.021 4.548 Q 5.716 3.85 6.692 3.85 H8.067 Q 9.044 3.85 9.735 4.548 Q 10.425 5.245 10.425 6.225 V17.775 Q 10.425 18.755 9.734 19.452 Q 9.043 20.15 8.066 20.15 H6.691 Z"/></svg>
-    <svg class="icon-play" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M 7.375 17.9 V5.95 Q 7.375 5.4 7.727 5.075 T 8.539 4.75 Q 8.694 4.75 8.86 4.788 Q 9.025 4.825 9.197 4.923 L 18.6 10.95 Q 18.863 11.125 19.006 11.375 T 19.15 11.925 Q 19.15 12.225 19.006 12.475 T 18.6 12.9 L 9.197 18.927 Q 9.025 19.025 8.859 19.05 Q 8.693 19.075 8.537 19.075 Q 8.075 19.075 7.725 18.768 Q 7.375 18.461 7.375 17.9 Z"/></svg>
-  </button>
-  <div class="player-mini-text">
-    <div class="player-mini-title" data-player-mini-title></div>
-    <div class="player-mini-time" data-player-mini-time>0:00 / 0:00</div>
+  <div class="player-minibar" data-player-minibar role="button" tabindex="0" aria-label="Развернуть плеер">
+    <button class="player-toggle" data-player-toggle aria-label="Пауза">
+      <svg class="icon-pause" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M 15.941 20.15 Q 14.965 20.15 14.27 19.452 Q 13.575 18.755 13.575 17.775 V6.225 Q 13.575 5.245 14.271 4.548 Q 14.966 3.85 15.942 3.85 H17.317 Q 18.294 3.85 18.985 4.548 Q 19.675 5.245 19.675 6.225 V17.775 Q 19.675 18.755 18.984 19.452 Q 18.293 20.15 17.316 20.15 H15.941 Z M 6.691 20.15 Q 5.715 20.15 5.02 19.452 Q 4.325 18.755 4.325 17.775 V6.225 Q 4.325 5.245 5.021 4.548 Q 5.716 3.85 6.692 3.85 H8.067 Q 9.044 3.85 9.735 4.548 Q 10.425 5.245 10.425 6.225 V17.775 Q 10.425 18.755 9.734 19.452 Q 9.043 20.15 8.066 20.15 H6.691 Z"/></svg>
+      <svg class="icon-play" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M 7.375 17.9 V5.95 Q 7.375 5.4 7.727 5.075 T 8.539 4.75 Q 8.694 4.75 8.86 4.788 Q 9.025 4.825 9.197 4.923 L 18.6 10.95 Q 18.863 11.125 19.006 11.375 T 19.15 11.925 Q 19.15 12.225 19.006 12.475 T 18.6 12.9 L 9.197 18.927 Q 9.025 19.025 8.859 19.05 Q 8.693 19.075 8.537 19.075 Q 8.075 19.075 7.725 18.768 Q 7.375 18.461 7.375 17.9 Z"/></svg>
+    </button>
+    <div class="player-mini-text">
+      <div class="player-mini-title" data-player-title></div>
+      <div class="player-mini-time" data-player-mini-time>0:00 / 0:00</div>
+    </div>
+    <div class="player-strip"><div class="player-mini-fill" data-player-fill></div></div>
   </div>
-  <div class="player-mini-fill" data-player-mini-fill></div>
+  <img class="player-cover" data-player-cover src="/assets/img/hero.webp" alt="" width="224" height="224">
+  <div class="player-toast" data-player-toast role="status"></div>
 </div>
 
 <script type="application/json" id="songs-data">{{ songs.all | tojson | safe }}</script>

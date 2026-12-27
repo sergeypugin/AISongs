@@ -11,13 +11,15 @@
   Object Storage на pesnya-ot-dushi.ru
 - страницы: [site/index.njk](site/index.njk), [site/examples.njk](site/examples.njk),
   [site/oferta.md](site/oferta.md), [site/error.njk](site/error.njk);
-  общий каркас `site/_includes/base.njk` (+ head, header, footer),
-  плеер (модалка, мини-бар, songs-data, player.js) -- целиком в
-  `site/_includes/player.njk`, подключается одной строкой из base.njk
+  общий каркас `site/_includes/base.njk` (+ head, header, footer), чат главной --
+  `site/_includes/chat.njk`, общие иконки-макросы -- `site/_includes/icons.njk`
+  (вывод через `{{ play() | safe }}`), плеер (плавающая панель, songs-data,
+  player.js) -- целиком в `site/_includes/player.njk`, подключается одной
+  строкой из base.njk
 - стили: `site/assets/css/` -- tokens.css (единственный источник цветов),
-  base.css (каркас), blocks.css (блоки), player.css (плеер и мини-бар),
+  base.css (каркас), blocks.css (блоки), chat.css (чат), player.css (плеер),
   fonts.css. В вёрстке цветов хардкодить нельзя, только var(--...) из tokens.css
-- скрипты: `site/assets/js/` -- player.js (плеер-модалка), ribbon.js (лента),
+- скрипты: `site/assets/js/` -- player.js (плавающий плеер), ribbon.js (лента),
   text-toggle.js (сворачивание текста в чате), top.js (кнопка «наверх»)
 - песни: `songs/<id>/` -- audio.mp3, meta.json, sync.json, необязательная
   обложка cover.webp (или cover.svg для векторных логотипов, или cover.png).
@@ -49,8 +51,12 @@
   заменяет `<` на \u003c), иначе кавычки экранируются и браузер не декодирует
 - у фрагмента и полной версии одной песни общий audio-файл: клики по чипам
   различаются по data-start, обработчик в player.js сравнивает его с текущим
-- событие close у dialog асинхронное: stop() не должен закрывать модалку,
-  для естественного конца есть finish()
+- плеер -- один фиксированный элемент: бар и большое окно -- состояния одного
+  .player (классы on/open), обложка одна и абсолютная, координаты обоих
+  состояний живут в player.css
+- CSS `fill: currentColor` сильнее атрибута `fill="none"`: заливные иконки
+  красят точечными селекторами (.player-toggle svg и т.п.), stroke-иконки
+  в эти селекторы включать нельзя
 - слушатели старого Audio при переключении трека: guard `if (audio === el)`
 - `-webkit-line-clamp` обрезает и ::after -- клампить внутренний .song-text,
   подсказку держать на внешнем [data-clamp]

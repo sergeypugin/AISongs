@@ -3,6 +3,7 @@ layout: base.njk
 title: Песня от души
 description: "Персональные песни-поздравления на заказ: текст по вашей истории, музыка и голос под повод. Примеры, цена и как заказать"
 ---
+{%- from "icons.njk" import play %}
 
 <section class="hero">
   <div class="hero-text">
@@ -27,7 +28,7 @@ description: "Персональные песни-поздравления на 
       {%- for song in songs.all %}
       <article class="card">
         <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+          {{ play() | safe }}
         </button>
         <div class="who">{{ song.who }}</div>
         <div class="muted">фрагмент с {{ song.startLabel }}</div>
@@ -85,56 +86,7 @@ description: "Персональные песни-поздравления на 
       <p class="order-note">По реальному заказу «Свет Академии 2027». Обычные слова клиента превращаются в строчки песни — вам не нужно самому подбирать слова.</p>
       <p class="order-note">{{ dialog.note | capitalize }}.</p>
     </div>
-    <div class="chat-window" data-chat>
-      <div class="chat-head">
-        <div class="avatar">С</div>
-        <div>
-          <div class="name">Светлана</div>
-          <div class="status">онлайн</div>
-        </div>
-      </div>
-      <div class="chat-body">
-        {%- for item in dialog.items %}
-        {%- if item.side == "bank" %}
-        <div class="bank-line"><span class="pill">{{ item.text }}</span></div>
-        {%- else %}
-        {%- set outgoing = item.side == "us" %}
-        <div class="bubble {{ item.side }}">
-          {%- if item.audio %}
-          {%- set song = songs.byId[item.audio.song] %}
-          <button class="audio-file" data-audio="{{ song.audio }}" data-start="{% if item.audio.full %}0{% else %}{{ song.fragmentStart }}{% endif %}" aria-pressed="false" aria-label="{% if item.audio.full %}Полная версия{% else %}Фрагмент{% endif %} песни «{{ song.title }}»">
-            <span class="file-play"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
-            <span class="file-info">
-              <span class="file-name">{{ song.title }}</span>
-              <span class="file-time">{% if item.audio.full %}полная версия · {{ item.audio.time }}{% else %}фрагмент с {{ song.startLabel }}{% endif %}</span>
-            </span>
-          </button>
-          {%- endif %}
-          {%- if item.songRef %}
-          {%- if item.text %}<div class="msg-text">{{ item.text }}</div>{%- endif %}
-          <div class="song" data-clamp tabindex="0" role="button" aria-expanded="false"><span class="song-text">{{ songs.byId[item.songRef].lyrics }}</span></div>
-          {%- if item.time %}
-          <div class="msg-meta">
-            <span class="msg-time">{{ item.time }}</span>
-            {%- if outgoing %}
-            <svg class="checks" width="27" height="13" viewBox="0 0 29 13" aria-hidden="true"><path d="M2.4 8.2L5.5 11.3Q6.2 12 6.9 11.3L17.6 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.2L15.1 11.3Q15.8 12 16.5 11.3L27.2 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            {%- endif %}
-          </div>
-          {%- endif %}
-          {%- elif item.text %}
-          <div class="msg-text">{{ item.text }}{%- if item.time %}<span class="msg-meta"><span class="msg-time">{{ item.time }}</span>{%- if outgoing %}<svg class="checks" width="27" height="13" viewBox="0 0 29 13" aria-hidden="true"><path d="M2.4 8.2L5.5 11.3Q6.2 12 6.9 11.3L17.6 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.2L15.1 11.3Q15.8 12 16.5 11.3L27.2 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>{%- endif %}</span>{%- endif %}</div>
-          {%- endif %}
-        </div>
-        {%- endif %}
-        {%- endfor %}
-      </div>
-      <div class="chat-input" role="presentation">
-        <span class="chat-icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.9l8.5-8.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="chat-input-field">Сообщение...</span>
-        <span class="chat-icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 9.5h.01M15 9.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>
-        <span class="chat-icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-      </div>
-    </div>
+    {% include "chat.njk" %}
   </div>
 </section>
 

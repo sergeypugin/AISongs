@@ -1,0 +1,9 @@
+{# общие иконки: играют роль макросов, вывод через {{ play() | safe }} #}
+
+{% macro play(size = 18) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+{%- endmacro %}
+
+{% macro checks() -%}
+<svg class="checks" width="27" height="13" viewBox="0 0 29 13" aria-hidden="true"><path d="M2.4 8.2L5.5 11.3Q6.2 12 6.9 11.3L17.6 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.2L15.1 11.3Q15.8 12 16.5 11.3L27.2 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- endmacro %}
