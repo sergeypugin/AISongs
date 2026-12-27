@@ -39,7 +39,10 @@ module.exports = function () {
         throw new Error(`Missing audio.mp3 in ${entry.name}/`);
       }
 
-      const startLabel = Math.floor(start / 60) + ":" + String(start % 60).padStart(2, "0");
+      // округление до целой секунды: остаток от деления дробных секунд
+      // даёт хвост вида 18.599999 из-за плавающей точки
+      const totalSeconds = Math.round(start);
+      const startLabel = Math.floor(totalSeconds / 60) + ":" + String(totalSeconds % 60).padStart(2, "0");
 
       // Синхротекст: построчные тайминги с текстом, результат ИИ-транскрибации
       // (см. TRANSCRIBE.md). Обязателен: без него песне нечего показывать
