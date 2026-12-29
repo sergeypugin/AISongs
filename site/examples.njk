@@ -3,8 +3,6 @@ layout: base.njk
 title: Примеры песен
 description: "Примеры персональных песен: послушайте фрагменты и прочитайте тексты песен, написанных по историям заказчиков"
 ---
-{%- from "icons.njk" import play %}
-
 <section class="section examples-page">
     <h1>Примеры песен</h1>
     <p class="section-note">Послушайте песни и откройте текст, если хотите следить за словами. Все примеры созданы по историям заказчиков.</p>
@@ -17,7 +15,7 @@ description: "Примеры персональных песен: послуша
             <p class="example-who">{{ song.who }}</p>
           </div>
           <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
-            {{ play() | safe }}
+            {% icon "play", 18 %}
           </button>
         </div>
         <p class="muted">Фрагмент с {{ song.startLabel }}</p>

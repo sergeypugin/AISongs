@@ -490,6 +490,7 @@
 body:has(.player.on) .back-to-top-btn {
   opacity: 0;
   pointer-events: none;
+  visibility: hidden;
 }
 
 /* оферта и типовые страницы */

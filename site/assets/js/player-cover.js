@@ -12,6 +12,9 @@ const EASING = "cubic-bezier(.2, .7, .25, 1)";
 export function createCover(box, img, options) {
   const getNeighbor = options.getNeighbor;
   const onAdvance = options.onAdvance;
+  // вертикальный жест вниз завершает свайп-сценарий: колбэк решает,
+  // что с ним делать (player.js сворачивает окно на мобильной ветке)
+  const onSwipeDown = options.onSwipeDown;
   const fallbackCover = options.fallbackCover;
 
   const ghost = document.createElement("img");
@@ -24,6 +27,7 @@ export function createCover(box, img, options) {
   let mode = "idle"; // idle | drag | settle
   let dir = 0;
   let startX = 0;
+  let startY = 0;
   let startT = 0;
   let dx = 0;
   let pid = 0;
@@ -31,6 +35,7 @@ export function createCover(box, img, options) {
   let neighborCover = "";
   let pending = null;
   let timer = null;
+  let vertical = false;
 
   function reducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -99,9 +104,11 @@ export function createCover(box, img, options) {
     mode = "drag";
     dir = 0;
     dx = 0;
+    vertical = false;
     neighbor = null;
     pending = null;
     startX = event.clientX;
+    startY = event.clientY;
     startT = performance.now();
     pid = event.pointerId;
     box.setPointerCapture(pid);
@@ -110,8 +117,22 @@ export function createCover(box, img, options) {
   box.addEventListener("pointermove", function (event) {
     if (mode !== "drag" || event.pointerId !== pid) return;
     const raw = event.clientX - startX;
+    const dy = event.clientY - startY;
+    if (!dir && !vertical) {
+      if (Math.abs(raw) < 8 && Math.abs(dy) < 8) return;
+      // вертикальная ось -- не свайп-смена трека: вниз больше 40px
+      // сворачивает окно, вверх -- жест просто умирает
+      if (Math.abs(dy) > Math.abs(raw)) vertical = true;
+    }
+    if (vertical) {
+      if (dy > 40 && dy > Math.abs(raw) * 1.4 && onSwipeDown && event.pointerType === "touch") {
+        mode = "idle";
+        vertical = false;
+        onSwipeDown();
+      }
+      return;
+    }
     if (!dir) {
-      if (Math.abs(raw) < 8) return;
       // влево -- следующий трек, вправо -- предыдущий
       dir = raw < 0 ? 1 : -1;
       neighbor = getNeighbor(dir);

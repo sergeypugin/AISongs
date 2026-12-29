@@ -11,6 +11,7 @@ import { createQueue } from "./player-queue.js";
 import { createLyrics } from "./player-lyrics.js";
 import { createCover } from "./player-cover.js";
 import { applyCoverColors } from "./player-colors.js";
+import { createShare } from "./player-share.js";
 
 (function () {
   const dataEl = document.getElementById("songs-data");
@@ -23,6 +24,14 @@ import { applyCoverColors } from "./player-colors.js";
   const FALLBACK_COVER = "/assets/img/hero.webp";
   const LAST_KEY = "player-last";
   const MODES_KEY = "player-modes";
+  // было ли окно развернуто: на новом визите возвращаем тот же вид
+  const OPEN_KEY = "player-open";
+  // мобильная ветка плеера: узкий вьюпорт, а на таче также до 640px по
+  // ширине (щель 561-640, где шапка уже компактная) или до 560px по высоте
+  // (телефон в ландшафте); задублено с CSS и player-position.js
+  const MOBILE_LIKE = window.matchMedia(
+    "(width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px)"
+  );
   // подписи режимов: тултипы кнопок и тосты берут строки отсюда
   const MODE_LABELS = {
     repeat: { off: "Без повтора", all: "Повтор очереди", one: "Повтор трека" },
@@ -46,6 +55,12 @@ import { applyCoverColors } from "./player-colors.js";
   const minibar = shell.querySelector("[data-player-minibar]");
   const grip = shell.querySelector("[data-player-grip]");
   const windowGrip = shell.querySelector("[data-player-grip-window]");
+  const full = shell.querySelector(".player-full");
+  const topBar = shell.querySelector(".player-top");
+  // фон под модальным окном телефона: все дети body, кроме самой панели
+  const inertTargets = Array.from(document.body.children).filter(function (el) {
+    return el instanceof HTMLElement && el.tagName !== "SCRIPT" && el !== shell && !el.contains(shell);
+  });
   const queueEl = shell.querySelector("[data-player-queue]");
   const tabs = Array.from(shell.querySelectorAll("[data-player-tab]"));
   const stages = Array.from(shell.querySelectorAll("[data-player-stage]"));
@@ -67,6 +82,7 @@ import { applyCoverColors } from "./player-colors.js";
   let seeked = false;
   let restored = null; // {src, time} -- трек и позиция с прошлого визита
   let saveCounter = 0;
+  let lastFocus = null; // куда вернуть фокус при сворачивании модалки
 
   // контракт для ribbon.js: события song-audio-start и song-audio-stop
   function emit(name) {
@@ -96,8 +112,20 @@ import { applyCoverColors } from "./player-colors.js";
 
   const coverView = createCover(coverBox, coverEl, {
     fallbackCover: FALLBACK_COVER,
+    // свайп вниз по обложке сворачивает окно: только мобильная ветка
+    onSwipeDown: function () {
+      if (MOBILE_LIKE.matches) collapse();
+    },
     getNeighbor: pickNeighbor,
     onAdvance: advance
+  });
+
+  createShare(shell.querySelector("[data-player-share]"), {
+    // до первого плея после перезагрузки текущий трек -- restored
+    getSong: function () {
+      return bySrc.get(currentSrc) || (restored && bySrc.get(restored.src));
+    },
+    toast: showToast
   });
 
   // мягкая смена текста и вкладок: короткий въезд вместо мгновенной подмены
@@ -124,8 +152,11 @@ import { applyCoverColors } from "./player-colors.js";
   function renderChips(playing) {
     if (!currentSrc) return;
     chipsFor(currentSrc).forEach(function (chip) {
-      chip.classList.toggle("playing", playing);
-      chip.setAttribute("aria-pressed", playing ? "true" : "false");
+      // у фрагмента и полной версии общий audio: активен только чип,
+      // чей data-start совпал с запущенной версией
+      const active = Number(chip.dataset.start) === startAt;
+      chip.classList.toggle("playing", playing && active);
+      chip.setAttribute("aria-pressed", playing && active ? "true" : "false");
     });
   }
 
@@ -155,13 +186,33 @@ import { applyCoverColors } from "./player-colors.js";
 
   function expand() {
     position.expandPlace();
+    const wasOpen = shell.classList.contains("open");
     shell.classList.add("open");
+    if (wasOpen) return;
+    const act = document.activeElement;
+    // клик по кнопкам внутри уже открытого окна и по бару не должен
+    // подменять цель возврата фокуса
+    lastFocus = act instanceof HTMLElement && act !== document.body && (!shell.contains(act) || act === minibar) ? act : null;
+    full.focus({ preventScroll: true });
     lyrics.update();
+    saveOpen(true);
+    syncScrollLock();
+  }
+
+  // фокус возвращается туда, где человек был до открытия окна
+  function restoreFocus() {
+    if (!lastFocus) return;
+    const el = lastFocus;
+    lastFocus = null;
+    if (el.isConnected) el.focus({ preventScroll: true });
   }
 
   function collapse() {
     shell.classList.remove("open");
     position.placeHome();
+    saveOpen(false);
+    syncScrollLock();
+    restoreFocus();
   }
 
   // Естественное завершение очереди: прячем панель целиком
@@ -169,7 +220,66 @@ import { applyCoverColors } from "./player-colors.js";
     stop();
     shell.classList.remove("open");
     shell.classList.remove("on");
+    saveOpen(false);
+    syncScrollLock();
+    restoreFocus();
   }
+
+  // фулскрин-окно на телефоне -- модалка: лочим документ, чтобы страница
+  // не листалась из-под панели, а адресная строка не дергала 100dvh;
+  // окно объявляется диалогом, фон уходит в inert -- таб и скринридер
+  // не протекают на страницу под панелью
+  function syncScrollLock() {
+    const lock = shell.classList.contains("open") && MOBILE_LIKE.matches;
+    document.documentElement.classList.toggle("player-lock", lock);
+    if (lock) full.setAttribute("aria-modal", "true");
+    else full.removeAttribute("aria-modal");
+    inertTargets.forEach(function (el) { el.inert = lock; });
+  }
+
+  MOBILE_LIKE.addEventListener("change", syncScrollLock);
+
+  // вертикальные свайпы мобильной ветки: вниз по шапке окна -- свернуть,
+  // вверх по бару -- развернуть (жест должен начаться на баре); у обложки
+  // свой вертикальный жест -- в player-cover.js. Без pointer capture:
+  // перехват указателя ломает клики по кнопкам внутри зоны
+  function onVerticalSwipe(el, act) {
+    let startX = 0;
+    let startY = 0;
+    let fired = false;
+    let pid = null;
+    el.addEventListener("pointerdown", function (event) {
+      if (event.pointerType !== "touch" || !MOBILE_LIKE.matches) return;
+      // второй палец не должен затирать состояние активного жеста
+      if (pid !== null) return;
+      pid = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      fired = false;
+      document.addEventListener("pointermove", track);
+      document.addEventListener("pointerup", stop);
+      document.addEventListener("pointercancel", stop);
+    });
+    function track(event) {
+      if (event.pointerId !== pid || fired) return;
+      const dx = Math.abs(event.clientX - startX);
+      const dy = event.clientY - startY;
+      if (Math.abs(dy) > 40 && Math.abs(dy) > dx * 1.4) {
+        fired = true;
+        act(dy);
+      }
+    }
+    function stop(event) {
+      if (event.pointerId !== pid) return;
+      pid = null;
+      document.removeEventListener("pointermove", track);
+      document.removeEventListener("pointerup", stop);
+      document.removeEventListener("pointercancel", stop);
+    }
+  }
+
+  onVerticalSwipe(topBar, function (dy) { if (dy > 0) collapse(); });
+  onVerticalSwipe(minibar, function (dy) { if (dy < 0) expand(); });
 
   function stop() {
     savePosition();
@@ -214,6 +324,16 @@ import { applyCoverColors } from "./player-colors.js";
     }
   }
 
+  // развернутость окна -- вид в рамках вкладки: перезагрузки и переходы
+  // помнят, новый визит начинается с бара (sessionStorage, не localStorage)
+  function saveOpen(open) {
+    try {
+      sessionStorage.setItem(OPEN_KEY, open ? "1" : "0");
+    } catch {
+      /* приватный режим -- переживем */
+    }
+  }
+
   function restoreModes() {
     let saved = null;
     try {
@@ -250,6 +370,13 @@ import { applyCoverColors } from "./player-colors.js";
     fills.forEach(function (fill) {
       fill.style.width = "0%";
     });
+    let reopen = false;
+    try {
+      reopen = sessionStorage.getItem(OPEN_KEY) === "1";
+    } catch {
+      /* приватный режим -- оставляем бар */
+    }
+    if (reopen) expand();
     // длительность трека неизвестна без загрузки: добираем metadata-пробой
     const probe = new Audio();
     probe.preload = "metadata";
@@ -292,6 +419,7 @@ import { applyCoverColors } from "./player-colors.js";
     });
     paused = false;
     renderChips(true);
+    emit("start");
     syncPauseUi();
   }
 
@@ -306,7 +434,7 @@ import { applyCoverColors } from "./player-colors.js";
     const cover = song.cover || FALLBACK_COVER;
     coverView.set(cover);
     applyCoverColors(cover);
-    if (queue.isRendered()) queue.render(currentSrc);
+    queue.update(currentSrc);
   }
 
   function play(src, start, auto, nextTab, force, keepOnPlayError, openPlayer) {
@@ -361,6 +489,7 @@ import { applyCoverColors } from "./player-colors.js";
       if (repeatMode === "one") {
         el.currentTime = 0;
         el.play().catch(function () {
+          if (audio !== el) return;
           finish();
         });
         return;
@@ -396,6 +525,8 @@ import { applyCoverColors } from "./player-colors.js";
           renderChips(false);
           syncPauseUi();
           savePosition();
+          // звук так и не начался: возвращаем ленте автолистание
+          emit("stop");
           return;
         }
         finish();
@@ -642,7 +773,15 @@ import { applyCoverColors } from "./player-colors.js";
   });
 
   restoreModes();
-  const songId = window.location.pathname === "/" ? window.location.hash.slice(1) : "";
+  let songId = "";
+  if (window.location.pathname === "/") {
+    try {
+      songId = decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      // битый процент-энкодинг в ссылке -- пробуем id как есть
+      songId = window.location.hash.slice(1);
+    }
+  }
   const linkedSong = songs.find(function (song) { return song.id === songId; });
   if (linkedSong) play(linkedSong.audio, 0, true, "about", false, true, true);
   else restoreLast();

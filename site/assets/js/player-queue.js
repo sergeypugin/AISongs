@@ -67,6 +67,29 @@ export function createQueue(queueEl, songs, options) {
     });
   }
 
+  // точечная подсветка без пересборки списка: скролл и ленивые картинки
+  // не сбрасываются при смене трека; эквалайзер переносится в миниатюру
+  // нового текущего трека
+  function update(currentSrc) {
+    if (!rendered) return;
+    const items = queueEl.children;
+    let eq = queueEl.querySelector(".player-q-eq");
+    songs.forEach(function (song, index) {
+      const li = items[index];
+      if (!li) return;
+      const thumb = li.querySelector(".player-q-thumb");
+      if (!thumb) return;
+      const isCurrent = song.audio === currentSrc;
+      li.classList.toggle("current", isCurrent);
+      if (isCurrent && eq && eq.parentElement === thumb) return;
+      if (isCurrent) {
+        if (eq) eq.remove();
+        eq = eqIcon();
+        thumb.appendChild(eq);
+      }
+    });
+  }
+
   function refreshTimes() {
     if (!rendered) return;
     const cells = queueEl.querySelectorAll(".player-q-time");
@@ -113,9 +136,7 @@ export function createQueue(queueEl, songs, options) {
 
   return {
     render: render,
-    probeDurations: probeDurations,
-    isRendered: function () {
-      return rendered;
-    }
+    update: update,
+    probeDurations: probeDurations
   };
 }

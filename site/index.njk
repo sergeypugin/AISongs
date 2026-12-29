@@ -3,8 +3,6 @@ layout: base.njk
 title: Песня от души
 description: "Персональные песни-поздравления на заказ: текст по вашей истории, музыка и голос под повод. Примеры, цена и как заказать"
 ---
-{%- from "icons.njk" import play %}
-
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -47,7 +45,7 @@ description: "Персональные песни-поздравления на 
       {%- for song in songs.all %}
       <article class="card">
         <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
-          {{ play() | safe }}
+          {% icon "play", 18 %}
         </button>
         <div class="who">{{ song.who }}</div>
         <div class="muted">фрагмент с {{ song.startLabel }}</div>
@@ -57,7 +55,7 @@ description: "Персональные песни-поздравления на 
     {%- if songs.all.length > 1 %}
     <div class="ribbon-nav">
       <button class="ribbon-arrow" data-prev aria-label="Предыдущие примеры">
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {% icon "chevron-left", 16 %}
       </button>
       <div class="ribbon-dots">
         {%- for song in songs.all %}
@@ -65,7 +63,7 @@ description: "Персональные песни-поздравления на 
         {%- endfor %}
       </div>
       <button class="ribbon-arrow" data-next aria-label="Следующие примеры">
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {% icon "chevron-right", 16 %}
       </button>
     </div>
     {%- endif %}

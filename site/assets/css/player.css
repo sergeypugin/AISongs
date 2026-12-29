@@ -128,7 +128,9 @@
   bottom: 116px;
 }
 
-@media (width <= 560px) {
+/* мобильная ветка плеера: задублено с player-position.js и player.js */
+
+@media (width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px) {
   .player {
     width: calc(100% - 32px);
   }
@@ -139,4 +141,12 @@
     height: 100dvh;
     border-radius: 0;
   }
+}
+
+/* фулскрин-окно на телефоне -- модалка: документ не листается,
+   pull-to-refresh не срабатывает; класс ставит player.js */
+
+html.player-lock {
+  overflow: hidden;
+  overscroll-behavior-y: none;
 }

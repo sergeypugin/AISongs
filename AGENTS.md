@@ -12,8 +12,9 @@
 - страницы: [site/index.njk](site/index.njk), [site/examples.njk](site/examples.njk),
   [site/oferta.md](site/oferta.md), [site/error.njk](site/error.njk);
   общий каркас `site/_includes/base.njk` (+ head, header, footer), чат главной --
-  `site/_includes/chat.njk`, общие иконки-макросы -- `site/_includes/icons.njk`
-  (вывод через `{{ play() | safe }}`), плеер (плавающая панель, songs-data,
+  `site/_includes/chat.njk`, общие иконки -- svg-файлы в
+  `site/_includes/icons/` (вывод шорткодом `{% icon "play", 18 %}` из
+  eleventy.config.js), плеер (плавающая панель, songs-data,
   player.js) -- целиком в `site/_includes/player.njk`, подключается одной
   строкой из base.njk
 - стили: `site/assets/css/` -- tokens.css (единственный источник цветов),
@@ -30,7 +31,8 @@
   восстановление трека), player-position.js (позиция и drag),
   player-queue.js (очередь и длительности), player-lyrics.js (караоке),
   player-cover.js (свайп обложки и кроссфейд), player-colors.js (цвета фона
-  из обложки); плюс ribbon.js (лента), text-toggle.js (сворачивание текста
+  из обложки), player-share.js (кнопка «поделиться» ссылкой с якорем песни);
+  плюс ribbon.js (лента), text-toggle.js (сворачивание текста
   в чате), top.js (кнопка «наверх»)
 - песни: `songs/<id>/` -- audio.mp3, meta.json, sync.json, необязательная
   обложка cover.webp (или cover.svg для векторных логотипов, или cover.png).
@@ -72,7 +74,16 @@
   отключает переходы; окно таскается за верхнюю хваталку отдельно от бара
   (player-pos-open); после перетаскивания окна бар при сворачивании наследует
   его позицию; размеры состояний задублены в JS и CSS (400/72 бар,
-  130 hover, 460/640 окно) -- менять синхронно; ширина бара -- проценты
+  130 hover, 460/640 окно) -- менять синхронно; мобильная ветка плеера
+  (фулскрин и без drag) -- ширина <= 560px, а на таче также до 640px по
+  ширине или до 560px по высоте: условие задублено в player.css,
+  player-window.css, player-stage.css, player-position.js и player.js;
+  при открытом окне на этой ветке html получает класс player-lock
+  (документ залочен, снимают expand/collapse/finish), окно -- диалог
+  (aria-modal + inert на фоне от syncScrollLock); жесты мобильной ветки --
+  только вертикальные свайпы: вниз по обложке/шапке -- свернуть, вверх
+  по бару -- развернуть (у .player-top и .player-minibar touch-action: none,
+  иначе pointercancel убивает жест); ширина бара -- проценты
   и viewSize() из clientWidth, не 100vw/innerWidth (иначе панель наползает
   на полосу прокрутки и вылезает за контентную колонку)
 - CSS `fill: currentColor` сильнее атрибута `fill="none"`: заливные иконки

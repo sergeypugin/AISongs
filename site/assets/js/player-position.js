@@ -8,12 +8,17 @@ const POS_KEY = "player-pos";
 const WIN_KEY = "player-pos-open";
 const MARGIN = 16;
 
+// мобильная ветка плеера: задублено с player.css, player-window.css,
+// player-stage.css и player.js -- менять синхронно
+const MOBILE_QUERY =
+  "(width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px)";
+
 export function createPosition(shell, grip, windowGrip) {
   let barPos = null;
   let winPos = null;
 
   function isMobile() {
-    return window.innerWidth <= 560;
+    return window.matchMedia(MOBILE_QUERY).matches;
   }
 
   // клиентская ширина/высота: без полосы прокрутки, как контентная

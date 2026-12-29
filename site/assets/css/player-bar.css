@@ -8,6 +8,7 @@
   left: 0;
   right: 0;
   bottom: 0;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;

@@ -10,6 +10,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 22px 24px;
+  user-select: none;
   background:
     radial-gradient(110% 42% at 50% 27%, color-mix(in srgb, var(--player-img-top, var(--brown)) 44%, transparent) 0%, transparent 74%),
     radial-gradient(150% 30% at 50% 104%, color-mix(in srgb, var(--player-img-bottom, var(--brown)) 38%, transparent) 0%, transparent 80%);
@@ -29,6 +30,7 @@
   display: flex;
   justify-content: space-between;
   flex: none;
+  touch-action: none;
 }
 
 .player-min,
@@ -104,11 +106,28 @@
   text-underline-offset: 5px;
 }
 
-/* на мобильных окно фулскрин и не таскается */
+/* на мобильных окно фулскрин и не таскается; кнопки шапки и вкладки
+   крупнее -- тач-таргеты от 44px */
 
-@media (width <= 560px) {
+@media (width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px) {
   .player-grip-window {
     display: none;
+  }
+
+  .player-min,
+  .player-close {
+    width: 48px;
+    height: 48px;
+  }
+
+  .player-tab {
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+
+  .player-side {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -120,8 +139,16 @@
 
 .player-meta {
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   text-align: left;
   flex: none;
+}
+
+.player-meta-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .player-title {
@@ -135,6 +162,32 @@
   font-size: 14px;
   color: var(--on-night-dim);
   margin-top: 2px;
+}
+
+.player-share {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--on-night-line);
+  background: var(--eq-backdrop);
+  color: var(--on-night-dim);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.player-share:hover {
+  color: var(--on-night);
+  border-color: var(--on-night-dim);
+}
+
+/* оптическая центровка: масса глифа справа (две точки), сдвигаем влево */
+
+.player-share svg {
+  transform: translateX(-2px);
 }
 
 .player-progress {
@@ -207,7 +260,8 @@
 
 .player-side svg,
 .player-skip svg,
-.player-toggle svg {
+.player-toggle svg,
+.player-share svg {
   fill: currentcolor;
 }
 
