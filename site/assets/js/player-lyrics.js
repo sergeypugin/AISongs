@@ -7,6 +7,11 @@
 
 export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
   let activeLine = null;
+  // после программной перемотки audio.currentTime доезжает не сразу:
+  // до фактического применения подсветка и скролл считаются от цели
+  // перемотки, иначе клик по строке отрабатывает только со следующей
+  let seekTarget = null;
+  let seekAt = 0;
 
   function render(song) {
     lyricsEl.textContent = "";
@@ -26,10 +31,29 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
     });
   }
 
+  function highlight(line, forceScroll) {
+    if (line === activeLine && !forceScroll) return;
+    if (activeLine) activeLine.classList.remove("active");
+    activeLine = line;
+    if (activeLine) {
+      activeLine.classList.add("active");
+      if (shell.classList.contains("open")) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        activeLine.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      }
+    }
+  }
+
   function update() {
     const audio = getAudio();
     if (!audio) return;
-    const now = audio.currentTime;
+    let now = audio.currentTime;
+    if (seekTarget !== null) {
+      // цель снята, когда время доехало до перемотки (или не поехало вовсе)
+      const settled = Math.abs(now - seekTarget) <= 0.35;
+      now = seekTarget;
+      if (settled || performance.now() - seekAt > 1500) seekTarget = null;
+    }
     const lines = lyricsEl.querySelectorAll(".lyric-line[data-start]");
     let current = null;
     for (const line of lines) {
@@ -38,16 +62,14 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
         break;
       }
     }
-    if (current === activeLine) return;
-    if (activeLine) activeLine.classList.remove("active");
-    activeLine = current;
-    if (activeLine) {
-      activeLine.classList.add("active");
-      if (shell.classList.contains("open")) {
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        activeLine.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-      }
-    }
+    highlight(current);
+  }
+
+  // программная перемотка: подсветка и скролл сразу по месту назначения
+  function seek(time) {
+    seekTarget = time;
+    seekAt = performance.now();
+    update();
   }
 
   // Клик по строке текста -- перемотка; состояние паузы не меняется
@@ -58,10 +80,13 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
     if (!line || !audio) return;
     const start = Number(line.dataset.start);
     if (!Number.isFinite(start) || !Number.isFinite(audio.duration)) return;
-    audio.currentTime = Math.min(start, Math.max(0, audio.duration - 0.05));
-    update();
+    const target = Math.min(start, Math.max(0, audio.duration - 0.05));
+    audio.currentTime = target;
+    seek(target);
+    // клик -- явное намерение: строка центрируется даже если уже активна
+    highlight(line, true);
     if (onSeek) onSeek();
   });
 
-  return { render: render, update: update };
+  return { render: render, update: update, seek: seek };
 }

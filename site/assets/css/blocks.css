@@ -497,6 +497,7 @@ body:has(.player.on) .back-to-top-btn {
 
 .prose {
   max-width: 720px;
+  overflow-wrap: break-word;
 }
 
 .prose a {

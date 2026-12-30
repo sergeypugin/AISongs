@@ -112,10 +112,6 @@ import { createShare } from "./player-share.js";
 
   const coverView = createCover(coverBox, coverEl, {
     fallbackCover: FALLBACK_COVER,
-    // свайп вниз по обложке сворачивает окно: только мобильная ветка
-    onSwipeDown: function () {
-      if (MOBILE_LIKE.matches) collapse();
-    },
     getNeighbor: pickNeighbor,
     onAdvance: advance
   });
@@ -239,47 +235,132 @@ import { createShare } from "./player-share.js";
 
   MOBILE_LIKE.addEventListener("change", syncScrollLock);
 
-  // вертикальные свайпы мобильной ветки: вниз по шапке окна -- свернуть,
-  // вверх по бару -- развернуть (жест должен начаться на баре); у обложки
-  // свой вертикальный жест -- в player-cover.js. Без pointer capture:
-  // перехват указателя ломает клики по кнопкам внутри зоны
-  function onVerticalSwipe(el, act) {
+  // ловушка фокуса модального окна на мобильной ветке: фон уже в inert,
+  // но таб с крайних контролей уходил бы за пределы документа --
+  // заворачиваем по кругу; на десктопе панель немодальна и не мешает
+  full.addEventListener("keydown", function (event) {
+    if (event.key !== "Tab") return;
+    if (!shell.classList.contains("open") || !MOBILE_LIKE.matches) return;
+    const focusables = Array.from(full.querySelectorAll("button, [href], input, select, textarea, [tabindex]")).filter(function (el) {
+      return el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0;
+    });
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    const inside = full.contains(active);
+    if (event.shiftKey && (!inside || active === first)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (!inside || active === last)) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  // непрерывные вертикальные свайпы мобильной ветки: панель следует за
+  // пальцем, доведенный жест переводит состояние, недотянутый --
+  // пружиной возвращается. Вниз по шапке окна -- свернуть, вверх по бару --
+  // развернуть (только если жест начался на баре); у обложки свой жест --
+  // в player-cover.js. Без pointer capture: перехват указателя ломает
+  // клики по кнопкам внутри зоны; после реального перетаскивания клик
+  // гасится, чтобы панель не раскрыла повторно
+  const SWIPE_START = 12;
+  const SWIPE_COMMIT = 0.3;
+  let clickGuard = 0;
+
+  function swallowClick() {
+    if (clickGuard) return;
+    function eat(event) {
+      window.removeEventListener("click", eat, true);
+      clickGuard = 0;
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    window.addEventListener("click", eat, true);
+    clickGuard = window.setTimeout(function () {
+      clickGuard = 0;
+      window.removeEventListener("click", eat, true);
+    }, 400);
+  }
+
+  function onSwipePanel(el, toOpen) {
+    let pid = null;
     let startX = 0;
     let startY = 0;
-    let fired = false;
-    let pid = null;
+    let active = false;
+    let progress = 0;
     el.addEventListener("pointerdown", function (event) {
       if (event.pointerType !== "touch" || !MOBILE_LIKE.matches) return;
       // второй палец не должен затирать состояние активного жеста
       if (pid !== null) return;
+      // разворачивать может только бар, сворачивать -- только окно
+      if (shell.classList.contains("open") === toOpen) return;
       pid = event.pointerId;
       startX = event.clientX;
       startY = event.clientY;
-      fired = false;
+      active = false;
+      progress = 0;
       document.addEventListener("pointermove", track);
-      document.addEventListener("pointerup", stop);
-      document.addEventListener("pointercancel", stop);
+      document.addEventListener("pointerup", end);
+      document.addEventListener("pointercancel", cancel);
     });
+    function detach() {
+      document.removeEventListener("pointermove", track);
+      document.removeEventListener("pointerup", end);
+      document.removeEventListener("pointercancel", cancel);
+    }
     function track(event) {
-      if (event.pointerId !== pid || fired) return;
+      if (event.pointerId !== pid) return;
       const dx = Math.abs(event.clientX - startX);
       const dy = event.clientY - startY;
-      if (Math.abs(dy) > 40 && Math.abs(dy) > dx * 1.4) {
-        fired = true;
-        act(dy);
+      const px = toOpen ? -dy : dy;
+      if (!active) {
+        // горизонтальный жест не наш: отпускаем
+        if (dx > 24 && dx > Math.abs(dy) * 1.4) {
+          pid = null;
+          detach();
+          return;
+        }
+        if (px < SWIPE_START || px <= dx * 1.4) return;
+        active = true;
+        // класс и промежуточная геометрия -- как при драге за грип:
+        // без плавности, панель следует за пальцем
+        shell.classList.add("dragging");
       }
+      progress = position.swipeFollow(px, toOpen);
     }
-    function stop(event) {
+    function end(event) {
       if (event.pointerId !== pid) return;
       pid = null;
-      document.removeEventListener("pointermove", track);
-      document.removeEventListener("pointerup", stop);
-      document.removeEventListener("pointercancel", stop);
+      detach();
+      if (!active) return;
+      active = false;
+      const commit = progress >= SWIPE_COMMIT;
+      swallowClick();
+      shell.classList.remove("dragging");
+      position.swipeReset(toOpen);
+      if (commit) {
+        if (toOpen) expand();
+        else collapse();
+      }
+    }
+    function cancel(event) {
+      if (event.pointerId !== pid) return;
+      pid = null;
+      detach();
+      if (!active) return;
+      active = false;
+      shell.classList.remove("dragging");
+      position.swipeReset(toOpen);
     }
   }
 
-  onVerticalSwipe(topBar, function (dy) { if (dy > 0) collapse(); });
-  onVerticalSwipe(minibar, function (dy) { if (dy < 0) expand(); });
+  onSwipePanel(topBar, false);
+  onSwipePanel(minibar, true);
+  // свайп вниз по обложке -- та же непрерывная логика, что у шапки:
+  // горизонтальную ось onSwipePanel сам отпускает смене трека
+  onSwipePanel(coverBox, false);
 
   function stop() {
     savePosition();
@@ -515,7 +596,7 @@ import { createShare } from "./player-share.js";
       if (!seeked && Number.isFinite(el.duration) && el.currentTime < startAt) {
         el.currentTime = Math.min(startAt, Math.max(0, el.duration - 0.05));
       }
-      lyrics.update();
+      lyrics.seek(startAt);
       // пауза могла наступить, пока трек грузился: не включаем звук вопреки ей
       if (paused) return;
       el.play().catch(function () {
@@ -734,10 +815,11 @@ import { createShare } from "./player-share.js";
     const rect = barEl.getBoundingClientRect();
     const fraction = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
-      audio.currentTime = fraction * audio.duration;
+      const target = fraction * audio.duration;
+      audio.currentTime = target;
       seeked = true;
       renderProgress();
-      lyrics.update();
+      lyrics.seek(target);
     }
   }
 
@@ -766,10 +848,11 @@ import { createShare } from "./player-share.js";
     const skip = event.key === "ArrowRight" ? 5 : event.key === "ArrowLeft" ? -5 : 0;
     if (!skip) return;
     event.preventDefault();
-    audio.currentTime = Math.max(0, audio.currentTime + skip);
+    const target = Math.max(0, audio.currentTime + skip);
+    audio.currentTime = target;
     seeked = true;
     renderProgress();
-    lyrics.update();
+    lyrics.seek(target);
   });
 
   restoreModes();

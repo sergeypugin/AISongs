@@ -3,6 +3,8 @@
 // и растворяется), горизонтальный свайп по обложке -- сосед из очереди
 // выезжает сбоку: влево -- следующий трек, вправо -- предыдущий.
 // Доведенный жест запускает трек, короткий или медленный -- возвращается.
+// Вертикальный жест по обложке здесь не обрабатывается: его непрерывное
+// следование за пальцем (сворачивание окна) делает player.js
 
 const SIZE = 224;
 const THRESHOLD = 56;
@@ -12,9 +14,6 @@ const EASING = "cubic-bezier(.2, .7, .25, 1)";
 export function createCover(box, img, options) {
   const getNeighbor = options.getNeighbor;
   const onAdvance = options.onAdvance;
-  // вертикальный жест вниз завершает свайп-сценарий: колбэк решает,
-  // что с ним делать (player.js сворачивает окно на мобильной ветке)
-  const onSwipeDown = options.onSwipeDown;
   const fallbackCover = options.fallbackCover;
 
   const ghost = document.createElement("img");
@@ -120,18 +119,11 @@ export function createCover(box, img, options) {
     const dy = event.clientY - startY;
     if (!dir && !vertical) {
       if (Math.abs(raw) < 8 && Math.abs(dy) < 8) return;
-      // вертикальная ось -- не свайп-смена трека: вниз больше 40px
-      // сворачивает окно, вверх -- жест просто умирает
+      // вертикальная ось -- не свайп-смена трека: жест просто умирает
+      // (сворачивание окна на вертикальном свайпе живёт в player.js)
       if (Math.abs(dy) > Math.abs(raw)) vertical = true;
     }
-    if (vertical) {
-      if (dy > 40 && dy > Math.abs(raw) * 1.4 && onSwipeDown && event.pointerType === "touch") {
-        mode = "idle";
-        vertical = false;
-        onSwipeDown();
-      }
-      return;
-    }
+    if (vertical) return;
     if (!dir) {
       // влево -- следующий трек, вправо -- предыдущий
       dir = raw < 0 ? 1 : -1;

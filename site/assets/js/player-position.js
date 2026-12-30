@@ -198,5 +198,42 @@ export function createPosition(shell, grip, windowGrip) {
     windowGrip.addEventListener("pointercancel", onUp);
   });
 
-  return { placeHome, expandPlace };
+  // непрерывный вертикальный свайп мобильной ветки: панель следует за
+  // пальцем между геометрией бара и окна (промежуточная поза при
+  // удержании); px -- смещение к цели, возвращает прогресс 0..1.
+  // Размеры состояний -- те же задубленные, что в placeHome/expandPlace
+  function swipeFollow(px, toOpen) {
+    if (!isMobile()) return 0;
+    const size = viewSize();
+    const bar = barSize();
+    const travel = Math.max(1, size.h - bar.h);
+    const f = Math.max(0, Math.min(1, px / travel));
+    const mix = function (a, b) { return Math.round(a + (b - a) * f); };
+    const fromLeft = toOpen ? MARGIN : 0;
+    const toLeft = toOpen ? 0 : MARGIN;
+    const fromBottom = toOpen ? MARGIN : 0;
+    const toBottom = toOpen ? 0 : MARGIN;
+    const fromWidth = toOpen ? bar.w : size.w;
+    const toWidth = toOpen ? size.w : bar.w;
+    shell.style.left = mix(fromLeft, toLeft) + "px";
+    shell.style.bottom = mix(fromBottom, toBottom) + "px";
+    shell.style.width = mix(fromWidth, toWidth) + "px";
+    shell.style.height = mix(bar.h, size.h) + "px";
+    // бар скруглен на 16px, мобильное окно стоит в ноль
+    shell.style.borderRadius = Math.round(16 * (toOpen ? 1 - f : f)) + "px";
+    return f;
+  }
+
+  // сброс промежуточной геометрии: панель возвращается под управление
+  // классов (исходное для жеста состояние); transition в css доводит ее
+  // и до цели, если жест довели
+  function swipeReset(toOpen) {
+    shell.style.width = "";
+    shell.style.height = "";
+    shell.style.borderRadius = "";
+    if (toOpen) placeHome();
+    else expandPlace();
+  }
+
+  return { placeHome, expandPlace, swipeFollow, swipeReset };
 }
