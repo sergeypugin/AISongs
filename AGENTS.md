@@ -47,7 +47,7 @@
 - [src/shared/](src/shared/) -- типы, константы и общие утилиты
 - [src/player/](src/player/) -- точка входа [index.ts](src/player/index.ts), ядро аудио [core.ts](src/player/core.ts), оболочка окна [shell.ts](src/player/shell.ts) и листовые модули: позиция, очередь, текст, обложка, цвета, share
 - [src/ui/](src/ui/) -- лента, сворачивание текста и кнопка «наверх»
-- [build/esbuild.mjs](build/esbuild.mjs) собирает два бандла: [dist/assets/js/player.js](dist/assets/js/player.js) и [dist/assets/js/ui.js](dist/assets/js/ui.js); шаблоны подключают их как `type="module"`
+- [build/esbuild.mjs](build/esbuild.mjs) собирает два бандла, `dist/assets/js/player.js` и `dist/assets/js/ui.js` -- оба файла попадают в dist только при сборке; шаблоны подключают их как `type="module"`
 - детали раскладки модулей и контрактов -- [docs/architecture.md](docs/architecture.md)
 
 ### Данные песен
