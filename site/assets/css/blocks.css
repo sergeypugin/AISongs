@@ -399,10 +399,13 @@
   }
 }
 
-/* страница 404 */
+/* страница 404: без карточной рамки -- границы страницы дают хедер и футер */
 
 .error-page {
   max-width: 720px;
+  border: none;
+  border-radius: 0;
+  padding: 72px 0;
 }
 
 /* кнопка наверх (паттерн pugin-group) */
@@ -496,8 +499,8 @@ body:has(.player.on) .back-to-top-btn {
 /* оферта и типовые страницы */
 
 .prose {
-  max-width: 720px;
   overflow-wrap: break-word;
+  padding-top: 32px;
 }
 
 .prose a {
