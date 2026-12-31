@@ -1,8 +1,9 @@
 // Позиция плавающей панели: размещение бара и окна, перетаскивание за
 // грип, сохранение позиции в localStorage. Геометрия панели в css читает
 // переменные --panel-*, выставленные ниже из src/shared/constants.ts.
-// Панель всегда стоит на якоре по нижнему краю (inline left/bottom):
-// при наведении она подрастает вверх, а ряд музыки не уезжает вниз.
+// Панель стоит на якоре правого нижнего угла (inline right/bottom):
+// при наведении подрастает вверх, при зуме и смене вьюпорта не уезжает
+// от края.
 
 import {
   BAR_H,
@@ -16,8 +17,10 @@ import {
 } from "../shared/constants";
 import { readJSON, writeJSON } from "../shared/storage";
 
+// r и b -- отступы панели от правого и нижнего края вьюпорта: якорь
+// переживает зум и смену окна без пересчета от ширины
 interface Pos {
-  x: number;
+  r: number;
   b: number;
 }
 
@@ -70,32 +73,34 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
     };
   }
 
-  // x и b -- отступы слева и снизу; top всегда сбрасывается
-  function place(x: number, b: number): void {
-    shell.style.left = Math.round(x) + "px";
+  // якорь -- правый нижний угол: inline right/bottom, прочие координаты
+  // сбрасываются (left ставит только мобильный свайп)
+  function place(r: number, b: number): void {
+    shell.style.right = Math.round(r) + "px";
     shell.style.bottom = Math.round(b) + "px";
+    shell.style.left = "";
     shell.style.top = "";
   }
 
-  function clampPos(x: number, b: number, w: number, h: number): Pos {
-    const maxX = Math.max(PANEL_MARGIN, viewSize().w - w - PANEL_MARGIN);
+  function clampPos(r: number, b: number, w: number, h: number): Pos {
+    const maxR = Math.max(PANEL_MARGIN, viewSize().w - w - PANEL_MARGIN);
     const maxB = Math.max(PANEL_MARGIN, viewSize().h - h - PANEL_MARGIN);
     return {
-      x: Math.min(Math.max(PANEL_MARGIN, x), maxX),
+      r: Math.min(Math.max(PANEL_MARGIN, r), maxR),
       b: Math.min(Math.max(PANEL_MARGIN, b), maxB)
     };
   }
 
   // height -- фактическая высота бара: при hover панель подрастает до 130px
   function placeBar(pos: Pos, height?: number): void {
-    const p = clampPos(pos.x, pos.b, barSize().w, height || barSize().h);
-    place(p.x, p.b);
+    const p = clampPos(pos.r, pos.b, barSize().w, height || barSize().h);
+    place(p.r, p.b);
     barPos = p;
   }
 
   function defaultBarPos(): Pos {
     return {
-      x: viewSize().w - barSize().w - PANEL_MARGIN,
+      r: PANEL_MARGIN,
       b: PANEL_MARGIN
     };
   }
@@ -109,9 +114,9 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
       return;
     }
     if (winPos) {
-      const p = clampPos(winPos.x, winPos.b, size.w, size.h);
+      const p = clampPos(winPos.r, winPos.b, size.w, size.h);
       winPos = p;
-      place(p.x, p.b);
+      place(p.r, p.b);
       return;
     }
     const rect = shell.getBoundingClientRect();
@@ -119,7 +124,7 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
       Math.max(PANEL_MARGIN, rect.left + rect.width / 2 - size.w / 2),
       viewSize().w - size.w - PANEL_MARGIN
     );
-    place(x, Math.max(PANEL_MARGIN, (viewSize().h - size.h) / 2));
+    place(viewSize().w - size.w - x, Math.max(PANEL_MARGIN, (viewSize().h - size.h) / 2));
   }
 
   // бар встает на сохраненное место (или в правый нижний угол по умолчанию);
@@ -128,14 +133,17 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
     placeBar(isMobile() ? defaultBarPos() : (barPos || defaultBarPos()), height);
   }
 
+  // сохраненная позиция -- отступы от правого нижнего края, поэтому
+  // переживает зум и другое окно; старый формат {x, b}/{x, y} игнорируется:
+  // поля r в нем нет, проверка ниже его отсеет
   const savedBar = readJSON<Pos>(localStorage, STORE.pos);
-  if (savedBar && Number.isFinite(savedBar.x) && Number.isFinite(savedBar.b) && !isMobile()) placeBar(savedBar);
+  if (savedBar && Number.isFinite(savedBar.r) && Number.isFinite(savedBar.b) && !isMobile()) placeBar(savedBar);
   else placeBar(defaultBarPos());
 
   // окно таскает отдельно от бара и помнит свое место между визитами
   const savedWin = readJSON<Pos>(localStorage, STORE.win);
-  if (savedWin && Number.isFinite(savedWin.x) && Number.isFinite(savedWin.b)) {
-    winPos = { x: savedWin.x, b: savedWin.b };
+  if (savedWin && Number.isFinite(savedWin.r) && Number.isFinite(savedWin.b)) {
+    winPos = { r: savedWin.r, b: savedWin.b };
   }
 
   window.addEventListener("resize", function () {
@@ -157,7 +165,7 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
     function onMove(moveEvent: PointerEvent): void {
       moved = true;
       placeBar({
-        x: moveEvent.clientX - dx,
+        r: viewSize().w - rect.width - (moveEvent.clientX - dx),
         b: startB - (moveEvent.clientY - startY)
       }, shell.offsetHeight);
     }
@@ -199,11 +207,16 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
     shell.classList.add("dragging");
     function onMove(moveEvent: PointerEvent): void {
       const size = openSize();
-      winPos = clampPos(moveEvent.clientX - dx, startB - (moveEvent.clientY - startY), size.w, size.h);
-      place(winPos.x, winPos.b);
+      winPos = clampPos(
+        viewSize().w - size.w - (moveEvent.clientX - dx),
+        startB - (moveEvent.clientY - startY),
+        size.w,
+        size.h
+      );
+      place(winPos.r, winPos.b);
       // панель -- один объект: окно перетащили -- бар при сворачивании
       // встанет на то же место, а не уедет обратно
-      barPos = clampPos(winPos.x, winPos.b, barSize().w, barSize().h);
+      barPos = clampPos(winPos.r, winPos.b, barSize().w, barSize().h);
     }
     function onUp(): void {
       windowGrip.removeEventListener("pointermove", onMove);
@@ -239,6 +252,9 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
     const toWidth = toOpen ? size.w : bar.w;
     shell.style.left = mix(fromLeft, toLeft) + "px";
     shell.style.bottom = mix(fromBottom, toBottom) + "px";
+    // якорь place -- right, у свайпа свой левый якорь: right убираем,
+    // иначе при заданной ширине оно перевесит
+    shell.style.right = "";
     shell.style.width = mix(fromWidth, toWidth) + "px";
     shell.style.height = mix(bar.h, size.h) + "px";
     // бар скруглен на PANEL_RADIUS, мобильное окно стоит в ноль

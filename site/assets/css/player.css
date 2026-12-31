@@ -19,6 +19,7 @@
   display: none;
   transition:
     left 360ms ease-out,
+    right 360ms ease-out,
     bottom 360ms ease-out,
     width 360ms ease-out,
     height 360ms ease-out,
@@ -48,7 +49,7 @@
   }
 }
 
-/* большое окно: позицию (left/top) задает JS, чтобы морф шел от бара */
+/* большое окно: позицию (right/bottom) задает JS, чтобы морф шел от бара */
 
 .player.open {
   width: min(var(--open-w), calc(100% - var(--panel-margin) * 2));
