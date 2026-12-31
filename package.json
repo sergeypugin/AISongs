@@ -4,18 +4,21 @@
   "private": true,
   "description": "Сайт персональных песен: витрина, оферта, деплой в Yandex Object Storage",
   "scripts": {
-    "dev": "eleventy --serve",
-    "build": "eleventy",
+    "dev": "concurrently -k \"node build/esbuild.mjs --watch\" \"eleventy --serve\"",
+    "build": "eleventy && node build/esbuild.mjs",
     "lint": "npm run lint:js && npm run lint:css && npm run lint:md",
-    "lint:js": "oxlint",
+    "lint:js": "oxlint && tsc --noEmit",
     "lint:css": "stylelint \"site/assets/css/**/*.css\"",
     "lint:md": "rumdl check ."
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.0.0",
+    "concurrently": "^10.1.0",
+    "esbuild": "^0.28.2",
     "oxlint": "^1.99.0",
     "rumdl": "^0.4.4",
     "stylelint": "^18.3.0",
-    "stylelint-config-standard": "^41.1.0"
+    "stylelint-config-standard": "^41.1.0",
+    "typescript": "^7.1.2"
   }
 }

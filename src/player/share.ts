@@ -1,7 +1,12 @@
 // Кнопка «Поделиться» у названия трека: где есть системная шторка --
 // отдаем ссылку ей, иначе кладем в буфер обмена и показываем тост
 
-export function createShare(button, deps) {
+import type { Song } from "../shared/types";
+
+export function createShare(button: HTMLElement | null, deps: {
+  getSong: () => Song | null;
+  toast: (text: string) => void;
+}): void {
   if (!button) return;
 
   button.addEventListener("click", function () {

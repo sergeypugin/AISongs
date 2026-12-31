@@ -4,77 +4,94 @@
 // Панель всегда стоит на якоре по нижнему краю (inline left/bottom):
 // при наведении она подрастает вверх, а ряд музыки не уезжает вниз.
 
-const POS_KEY = "player-pos";
-const WIN_KEY = "player-pos-open";
-const MARGIN = 16;
+import {
+  BAR_H,
+  BAR_W,
+  MOBILE_QUERY,
+  OPEN_H,
+  OPEN_W,
+  PANEL_MARGIN,
+  STORE
+} from "../shared/constants";
+import { readJSON, writeJSON } from "../shared/storage";
 
-// мобильная ветка плеера: задублено с player.css, player-window.css,
-// player-stage.css и player.js -- менять синхронно
-const MOBILE_QUERY =
-  "(width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px)";
+interface Pos {
+  x: number;
+  b: number;
+}
 
-export function createPosition(shell, grip, windowGrip) {
-  let barPos = null;
-  let winPos = null;
+interface Size {
+  w: number;
+  h: number;
+}
 
-  function isMobile() {
+export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip: HTMLElement): {
+  placeHome(height?: number): void;
+  expandPlace(): void;
+  swipeFollow(px: number, toOpen: boolean): number;
+  swipeReset(toOpen: boolean): void;
+} {
+  let barPos: Pos | null = null;
+  let winPos: Pos | null = null;
+
+  function isMobile(): boolean {
     return window.matchMedia(MOBILE_QUERY).matches;
   }
 
   // клиентская ширина/высота: без полосы прокрутки, как контентная
   // колонка страницы -- панель не должна на нее наползать
-  function viewSize() {
+  function viewSize(): Size {
     const doc = document.documentElement;
     return { w: doc.clientWidth, h: doc.clientHeight };
   }
 
-  function barSize() {
+  function barSize(): Size {
     return {
-      w: isMobile() ? viewSize().w - MARGIN * 2 : Math.min(400, viewSize().w - MARGIN * 2),
-      h: 72
+      w: isMobile() ? viewSize().w - PANEL_MARGIN * 2 : Math.min(BAR_W, viewSize().w - PANEL_MARGIN * 2),
+      h: BAR_H
     };
   }
 
-  function openSize() {
+  function openSize(): Size {
     return {
-      w: isMobile() ? viewSize().w : Math.min(460, viewSize().w - 32),
-      h: isMobile() ? viewSize().h : Math.min(640, viewSize().h - 32)
+      w: isMobile() ? viewSize().w : Math.min(OPEN_W, viewSize().w - 32),
+      h: isMobile() ? viewSize().h : Math.min(OPEN_H, viewSize().h - 32)
     };
   }
 
   // x и b -- отступы слева и снизу; top всегда сбрасывается
-  function place(x, b) {
+  function place(x: number, b: number): void {
     shell.style.left = Math.round(x) + "px";
     shell.style.bottom = Math.round(b) + "px";
     shell.style.top = "";
   }
 
-  function clampPos(x, b, w, h) {
-    const maxX = Math.max(MARGIN, viewSize().w - w - MARGIN);
-    const maxB = Math.max(MARGIN, viewSize().h - h - MARGIN);
+  function clampPos(x: number, b: number, w: number, h: number): Pos {
+    const maxX = Math.max(PANEL_MARGIN, viewSize().w - w - PANEL_MARGIN);
+    const maxB = Math.max(PANEL_MARGIN, viewSize().h - h - PANEL_MARGIN);
     return {
-      x: Math.min(Math.max(MARGIN, x), maxX),
-      b: Math.min(Math.max(MARGIN, b), maxB)
+      x: Math.min(Math.max(PANEL_MARGIN, x), maxX),
+      b: Math.min(Math.max(PANEL_MARGIN, b), maxB)
     };
   }
 
   // height -- фактическая высота бара: при hover панель подрастает до 130px
-  function placeBar(pos, height) {
+  function placeBar(pos: Pos, height?: number): void {
     const p = clampPos(pos.x, pos.b, barSize().w, height || barSize().h);
     place(p.x, p.b);
     barPos = p;
   }
 
-  function defaultBarPos() {
+  function defaultBarPos(): Pos {
     return {
-      x: viewSize().w - barSize().w - MARGIN,
-      b: MARGIN
+      x: viewSize().w - barSize().w - PANEL_MARGIN,
+      b: PANEL_MARGIN
     };
   }
 
   // окно раскрывается на сохраненном месте (если окно таскали) или по
   // центру экрана, края поджимаются
-  function expandPlace() {
+  function expandPlace(): void {
     const size = openSize();
     if (isMobile()) {
       place(0, 0);
@@ -87,32 +104,28 @@ export function createPosition(shell, grip, windowGrip) {
       return;
     }
     const rect = shell.getBoundingClientRect();
-    const x = Math.min(Math.max(MARGIN, rect.left + rect.width / 2 - size.w / 2), viewSize().w - size.w - MARGIN);
-    place(x, Math.max(MARGIN, (viewSize().h - size.h) / 2));
+    const x = Math.min(
+      Math.max(PANEL_MARGIN, rect.left + rect.width / 2 - size.w / 2),
+      viewSize().w - size.w - PANEL_MARGIN
+    );
+    place(x, Math.max(PANEL_MARGIN, (viewSize().h - size.h) / 2));
   }
 
   // бар встает на сохраненное место (или в правый нижний угол по умолчанию);
   // на мобильных сохраненная на десктопе позиция не применяется
-  function placeHome(height) {
+  function placeHome(height?: number): void {
     placeBar(isMobile() ? defaultBarPos() : (barPos || defaultBarPos()), height);
   }
 
-  let saved = null;
-  try {
-    saved = JSON.parse(localStorage.getItem(POS_KEY));
-  } catch {
-    saved = null;
-  }
-  if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.b) && !isMobile()) placeBar(saved);
+  const savedBar = readJSON<Pos>(localStorage, STORE.pos);
+  if (savedBar && Number.isFinite(savedBar.x) && Number.isFinite(savedBar.b) && !isMobile()) placeBar(savedBar);
   else placeBar(defaultBarPos());
 
   // окно таскает отдельно от бара и помнит свое место между визитами
-  try {
-    saved = JSON.parse(localStorage.getItem(WIN_KEY));
-  } catch {
-    saved = null;
+  const savedWin = readJSON<Pos>(localStorage, STORE.win);
+  if (savedWin && Number.isFinite(savedWin.x) && Number.isFinite(savedWin.b)) {
+    winPos = { x: savedWin.x, b: savedWin.b };
   }
-  if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.b)) winPos = { x: saved.x, b: saved.b };
 
   window.addEventListener("resize", function () {
     if (shell.classList.contains("open")) expandPlace();
@@ -130,14 +143,14 @@ export function createPosition(shell, grip, windowGrip) {
     let moved = false;
     grip.setPointerCapture(event.pointerId);
     shell.classList.add("dragging");
-    function onMove(moveEvent) {
+    function onMove(moveEvent: PointerEvent): void {
       moved = true;
       placeBar({
         x: moveEvent.clientX - dx,
         b: startB - (moveEvent.clientY - startY)
       }, shell.offsetHeight);
     }
-    function onUp() {
+    function onUp(): void {
       grip.removeEventListener("pointermove", onMove);
       grip.removeEventListener("pointerup", onUp);
       grip.removeEventListener("pointercancel", onUp);
@@ -148,9 +161,9 @@ export function createPosition(shell, grip, windowGrip) {
       try {
         if (moved) {
           winPos = null;
-          localStorage.removeItem(WIN_KEY);
+          localStorage.removeItem(STORE.win);
         }
-        localStorage.setItem(POS_KEY, JSON.stringify(barPos));
+        writeJSON(localStorage, STORE.pos, barPos);
       } catch {
         /* приватный режим -- переживем */
       }
@@ -173,7 +186,7 @@ export function createPosition(shell, grip, windowGrip) {
     const startY = event.clientY;
     windowGrip.setPointerCapture(event.pointerId);
     shell.classList.add("dragging");
-    function onMove(moveEvent) {
+    function onMove(moveEvent: PointerEvent): void {
       const size = openSize();
       winPos = clampPos(moveEvent.clientX - dx, startB - (moveEvent.clientY - startY), size.w, size.h);
       place(winPos.x, winPos.b);
@@ -181,17 +194,13 @@ export function createPosition(shell, grip, windowGrip) {
       // встанет на то же место, а не уедет обратно
       barPos = clampPos(winPos.x, winPos.b, barSize().w, barSize().h);
     }
-    function onUp() {
+    function onUp(): void {
       windowGrip.removeEventListener("pointermove", onMove);
       windowGrip.removeEventListener("pointerup", onUp);
       windowGrip.removeEventListener("pointercancel", onUp);
       shell.classList.remove("dragging");
-      try {
-        localStorage.setItem(WIN_KEY, JSON.stringify(winPos));
-        localStorage.setItem(POS_KEY, JSON.stringify(barPos));
-      } catch {
-        /* приватный режим -- переживем */
-      }
+      writeJSON(localStorage, STORE.win, winPos);
+      writeJSON(localStorage, STORE.pos, barPos);
     }
     windowGrip.addEventListener("pointermove", onMove);
     windowGrip.addEventListener("pointerup", onUp);
@@ -202,17 +211,19 @@ export function createPosition(shell, grip, windowGrip) {
   // пальцем между геометрией бара и окна (промежуточная поза при
   // удержании); px -- смещение к цели, возвращает прогресс 0..1.
   // Размеры состояний -- те же задубленные, что в placeHome/expandPlace
-  function swipeFollow(px, toOpen) {
+  function swipeFollow(px: number, toOpen: boolean): number {
     if (!isMobile()) return 0;
     const size = viewSize();
     const bar = barSize();
     const travel = Math.max(1, size.h - bar.h);
     const f = Math.max(0, Math.min(1, px / travel));
-    const mix = function (a, b) { return Math.round(a + (b - a) * f); };
-    const fromLeft = toOpen ? MARGIN : 0;
-    const toLeft = toOpen ? 0 : MARGIN;
-    const fromBottom = toOpen ? MARGIN : 0;
-    const toBottom = toOpen ? 0 : MARGIN;
+    const mix = function (a: number, b: number): number {
+      return Math.round(a + (b - a) * f);
+    };
+    const fromLeft = toOpen ? PANEL_MARGIN : 0;
+    const toLeft = toOpen ? 0 : PANEL_MARGIN;
+    const fromBottom = toOpen ? PANEL_MARGIN : 0;
+    const toBottom = toOpen ? 0 : PANEL_MARGIN;
     const fromWidth = toOpen ? bar.w : size.w;
     const toWidth = toOpen ? size.w : bar.w;
     shell.style.left = mix(fromLeft, toLeft) + "px";
@@ -227,7 +238,7 @@ export function createPosition(shell, grip, windowGrip) {
   // сброс промежуточной геометрии: панель возвращается под управление
   // классов (исходное для жеста состояние); transition в css доводит ее
   // и до цели, если жест довели
-  function swipeReset(toOpen) {
+  function swipeReset(toOpen: boolean): void {
     shell.style.width = "";
     shell.style.height = "";
     shell.style.borderRadius = "";

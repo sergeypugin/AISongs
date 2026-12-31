@@ -5,7 +5,7 @@
 
 let token = 0;
 
-export function applyCoverColors(src) {
+export function applyCoverColors(src: string): void {
   const current = ++token;
   const img = new Image();
   img.onload = function () {
@@ -16,6 +16,7 @@ export function applyCoverColors(src) {
     canvas.width = grid;
     canvas.height = grid;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     ctx.drawImage(img, 0, 0, grid, grid);
     const data = ctx.getImageData(0, 0, grid, grid).data;
     document.documentElement.style.setProperty("--player-img-top", averageRows(data, grid, 0, 4));
@@ -31,7 +32,7 @@ export function applyCoverColors(src) {
   img.src = src;
 }
 
-function averageRows(data, grid, from, to) {
+function averageRows(data: Uint8ClampedArray, grid: number, from: number, to: number): string {
   let r = 0;
   let g = 0;
   let b = 0;

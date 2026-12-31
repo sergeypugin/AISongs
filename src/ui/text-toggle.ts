@@ -11,7 +11,7 @@
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Enter" && event.key !== " ") return;
     if (!(event.target instanceof Element)) return;
-    const el = event.target.closest("[data-clamp]");
+    const el = event.target.closest<HTMLElement>("[data-clamp]");
     if (!el) return;
     event.preventDefault();
     el.click();

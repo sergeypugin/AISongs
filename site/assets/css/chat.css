@@ -266,7 +266,7 @@
 
 /* шеврон подсказки -- инлайн-svg из chat.njk, цвет через currentColor:
    в data-URI цвет мимо tokens.css, stylelint к url() слеп. Подпись и
-   поворот шеврона переключает класс open от text-toggle.js */
+   поворот шеврона переключает класс open от src/ui/text-toggle.ts */
 
 .song-toggle {
   display: inline-flex;

@@ -6,17 +6,17 @@
 
 ## Стек и структура
 
-- Eleventy 3.2.0, Node 26. Исходники в `site/`, сборка -- `npm run build`,
-  вывод в `dist/` (в git не хранится). Деплой -- GitHub Actions в Yandex
-  Object Storage на pesnya-ot-dushi.ru
+- Eleventy 3.2.0, Node 26. Шаблоны и данные -- в `site/`, клиентский код --
+  в `src/`, сборка -- `npm run build` (Eleventy + esbuild), вывод в `dist/`
+  (в git не хранится). Деплой -- GitHub Actions в Yandex Object Storage на
+  pesnya-ot-dushi.ru
 - страницы: [site/index.njk](site/index.njk), [site/examples.njk](site/examples.njk),
   [site/oferta.md](site/oferta.md), [site/error.njk](site/error.njk);
   общий каркас `site/_includes/base.njk` (+ head, header, footer), чат главной --
   `site/_includes/chat.njk`, общие иконки -- svg-файлы в
   `site/_includes/icons/` (вывод шорткодом `{% icon "play", 18 %}` из
-  eleventy.config.js), плеер (плавающая панель, songs-data,
-  player.js) -- целиком в `site/_includes/player.njk`, подключается одной
-  строкой из base.njk
+  eleventy.config.js), плеер (плавающая панель, songs-data) -- целиком
+  в `site/_includes/player.njk`, подключается одной строкой из base.njk
 - стили: `site/assets/css/` -- tokens.css (единственный источник цветов),
   base.css (каркас), blocks.css (блоки), chat.css (чат), плеер -- четырьмя
   слоями: player.css (каркас панели, морф, тост), player-bar.css (бар),
@@ -26,14 +26,12 @@
   (color-no-hex + запрет rgb/hsl вне tokens.css; производные оттенки --
   через color-mix от токенов), тени и полупрозрачные подложки -- тоже
   токены (--shadow-*, --bg-glass, --sheen, --eq-backdrop, --mask-solid)
-- скрипты: `site/assets/js/` -- плеер собран из ES-модулей (подключается
-  `type="module"` в player.njk): player.js (ядро воспроизведения,
-  восстановление трека), player-position.js (позиция и drag),
-  player-queue.js (очередь и длительности), player-lyrics.js (караоке),
-  player-cover.js (свайп обложки и кроссфейд), player-colors.js (цвета фона
-  из обложки), player-share.js (кнопка «поделиться» ссылкой с якорем песни);
-  плюс ribbon.js (лента), text-toggle.js (сворачивание текста
-  в чате), top.js (кнопка «наверх»)
+- клиентский код: `src/shared/` -- типы, константы и общие утилиты;
+  `src/player/` -- точка входа `index.ts`, ядро аудио `core.ts`, оболочка
+  окна `shell.ts` и листовые модули позиции, очереди, текста, обложки,
+  цветов и share; `src/ui/` -- лента, сворачивание текста и кнопка «наверх».
+  `build/esbuild.mjs` собирает два бандла `dist/assets/js/player.js` и
+  `dist/assets/js/ui.js`; шаблоны подключают их как `type="module"`
 - песни: `songs/<id>/` -- audio.mp3, meta.json, sync.json, необязательная
   обложка cover.webp (или cover.svg для векторных логотипов, или cover.png).
   Каталог собирает `site/_data/songs.js`
@@ -63,32 +61,40 @@
   `{{ songs.all | tojson | safe }}` (фильтр tojson в eleventy.config.js
   заменяет `<` на \u003c), иначе кавычки экранируются и браузер не декодирует
 - у фрагмента и полной версии одной песни общий audio-файл: клики по чипам
-  различаются по data-start, обработчик в player.js сравнивает его с текущим
+  различаются по data-start, сравнение с текущим -- в `src/player/core.ts`,
+  клик-обработчик -- в `src/player/shell.ts`
 - плеер -- один фиксированный элемент: бар и большое окно -- состояния одного
   .player (классы on/open); overflow только clip, не hidden -- панель
   скроллируемый контейнер, scrollIntoView караоке уезжал содержимым бара
-- позиция бара -- inline left/bottom от player-position.js (якорь по нижнему
+- позиция бара -- inline left/bottom от `src/player/position.ts` (якорь по нижнему
   краю: при hover панель подрастает вверх, а не вниз; по умолчанию справа
   снизу, drag за грип, сохранение в localStorage как {x, b}, старый формат
   {x, y} игнорируется, на мобильных всегда дефолт); при drag класс .dragging
   отключает переходы; окно таскается за верхнюю хваталку отдельно от бара
   (player-pos-open); после перетаскивания окна бар при сворачивании наследует
-  его позицию; размеры состояний задублены в JS и CSS (400/72 бар,
-  130 hover, 460/640 окно) -- менять синхронно; мобильная ветка плеера
-  (фулскрин и без drag) -- ширина <= 560px, а на таче также до 640px по
-  ширине или до 560px по высоте: условие задублено в player.css,
-  player-window.css, player-stage.css, player-position.js и player.js;
-  при открытом окне на этой ветке html получает класс player-lock
+  его позицию; размеры состояний для JS собраны в `src/shared/constants.ts`
+  (400/72 бар, 460/640 окно), CSS пока дублирует значения до волны 3 --
+  менять синхронно; мобильная ветка плеера (фулскрин и без drag) -- ширина
+  <= 560px, а на таче также до 640px по ширине или до 560px по высоте:
+  строка `MOBILE_QUERY` собрана в `src/shared/constants.ts`, CSS пока
+  дублирует media query до волны 3; при открытом окне на этой ветке html
+  получает класс player-lock
   (документ залочен, снимают expand/collapse/finish), окно -- диалог
   (aria-modal + inert на фоне от syncScrollLock); жесты мобильной ветки --
   только вертикальные свайпы: вниз по обложке/шапке -- свернуть, вверх
-  по бару -- развернуть (у .player-top и .player-minibar touch-action: none,
-  иначе pointercancel убивает жест); ширина бара -- проценты
+  по бару -- развернуть (у .player-top, .player-minibar и .player-cover-box
+  touch-action: none, иначе pointercancel убивает жест); ширина бара -- проценты
   и viewSize() из clientWidth, не 100vw/innerWidth (иначе панель наползает
   на полосу прокрутки и вылезает за контентную колонку)
 - CSS `fill: currentColor` сильнее атрибута `fill="none"`: заливные иконки
   красят точечными селекторами (.player-toggle svg и т.п.), stroke-иконки
   в эти селекторы включать нельзя
+- клиентский код fail-fast: отсутствие обязательного элемента разметки
+  уронит модуль при инициализации (requireEl в `src/shared/dom.ts`),
+  опциональные места ищутся querySelector и обрабатывают null
+- `npm run dev` стартует esbuild watch и Eleventy одновременно: первое
+  открытие страницы сразу после запуска может не найти бандлы -- обновить;
+  правка TS сама страницу не перезагружает, после правки обновить вручную
 - слушатели старого Audio при переключении трека: guard `if (audio === el)`
 - `-webkit-line-clamp` обрезает и ::after -- клампить внутренний .song-text,
   подсказку держать на внешнем [data-clamp]
@@ -96,9 +102,11 @@
 
 ## Проверка изменений
 
-1. `npm run lint` -- oxlint (js), stylelint (css, строгое правило цветов),
-   rumdl (markdown) -- всё должно быть чистым
-2. `npm run build` -- сборка должна пройти без ошибок валидации; для проверки чистоты результата можно удалить или очистить `dist/` и пересобрать
+1. `npm run lint` -- oxlint (js/ts) + `tsc --noEmit`, stylelint (css,
+   строгое правило цветов), rumdl (markdown) -- всё должно быть чистым
+2. `npm run build` -- Eleventy собирает html и esbuild компилирует TS в два
+   клиентских бандла; сборка должна пройти без ошибок валидации. Для проверки
+   чистоты результата можно удалить или очистить `dist/` и пересобрать
 3. браузерный прогон на раздаче `dist/` (сервер запускать скрыто, см. ниже):
    чат, плеер (фрагмент и полная версия), лента, examples, оферта
 

@@ -10,7 +10,7 @@
   z-index: 60;
   width: min(400px, calc(100% - 32px));
 
-  /* дубль: player.css/player-bar.css/player-position.js -- менять синхронно */
+  /* дубль: player.css/player-bar.css/src/player/position.ts -- менять синхронно */
   height: 72px;
   border-radius: 16px;
   background: var(--night);
@@ -128,7 +128,7 @@
   bottom: 116px;
 }
 
-/* мобильная ветка плеера: задублено с player-position.js и player.js */
+/* мобильная ветка плеера: задублено с src/player/position.ts и src/shared/constants.ts */
 
 @media (width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px) {
   .player {
@@ -144,7 +144,7 @@
 }
 
 /* фулскрин-окно на телефоне -- модалка: документ не листается,
-   pull-to-refresh не срабатывает; класс ставит player.js */
+   pull-to-refresh не срабатывает; класс ставит src/player/shell.ts */
 
 html.player-lock {
   overflow: hidden;

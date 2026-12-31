@@ -120,7 +120,7 @@
 }
 
 .player-mini-row {
-  /* дубль: player.css/player-bar.css/player-position.js -- менять синхронно */
+  /* дубль: player.css/player-bar.css/src/player/position.ts -- менять синхронно */
   height: 72px;
   display: flex;
   align-items: center;

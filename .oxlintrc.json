@@ -8,7 +8,7 @@
   },
   "overrides": [
     {
-      "files": ["eleventy.config.js"],
+      "files": ["eleventy.config.js", "build/*.mjs"],
       "env": {
         "node": true
       }

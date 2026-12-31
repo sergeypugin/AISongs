@@ -4,14 +4,19 @@
 // выезжает сбоку: влево -- следующий трек, вправо -- предыдущий.
 // Доведенный жест запускает трек, короткий или медленный -- возвращается.
 // Вертикальный жест по обложке здесь не обрабатывается: его непрерывное
-// следование за пальцем (сворачивание окна) делает player.js
+// следование за пальцем (сворачивание окна) делает shell.ts
 
-const SIZE = 224;
-const THRESHOLD = 56;
-const DURATION = 300;
-const EASING = "cubic-bezier(.2, .7, .25, 1)";
+import { COVER_DURATION, COVER_EASING, COVER_SIZE, COVER_THRESHOLD } from "../shared/constants";
+import { prefersReducedMotion } from "../shared/motion";
+import type { Song } from "../shared/types";
 
-export function createCover(box, img, options) {
+export function createCover(box: HTMLElement, img: HTMLImageElement, options: {
+  fallbackCover: string;
+  getNeighbor: (delta: number) => Song | null;
+  onAdvance: (delta: number, song: Song, auto?: boolean) => void;
+}): {
+  set(src: string, instant?: boolean): void;
+} {
   const getNeighbor = options.getNeighbor;
   const onAdvance = options.onAdvance;
   const fallbackCover = options.fallbackCover;
@@ -23,47 +28,43 @@ export function createCover(box, img, options) {
   box.appendChild(ghost);
   img.draggable = false;
 
-  let mode = "idle"; // idle | drag | settle
+  let mode: "idle" | "drag" | "settle" = "idle"; // idle | drag | settle
   let dir = 0;
   let startX = 0;
   let startY = 0;
   let startT = 0;
   let dx = 0;
   let pid = 0;
-  let neighbor = null;
+  let neighbor: Song | null = null;
   let neighborCover = "";
-  let pending = null;
-  let timer = null;
+  let pending: string | null = null;
+  let timer = 0;
   let vertical = false;
 
-  function reducedMotion() {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
-  function clearMotion() {
+  function clearMotion(): void {
     img.style.transition = "";
     img.style.transform = "";
     ghost.style.transition = "";
     ghost.style.transform = "";
   }
 
-  function hideGhost() {
+  function hideGhost(): void {
     ghost.classList.remove("show");
   }
 
-  function offsetFor(d) {
-    return d > 0 ? SIZE : -SIZE;
+  function offsetFor(d: number): number {
+    return d > 0 ? COVER_SIZE : -COVER_SIZE;
   }
 
-  function rubber(raw) {
+  function rubber(raw: number): number {
     const a = Math.abs(raw);
-    const capped = Math.min(a, SIZE) + (a > SIZE ? (a - SIZE) * 0.3 : 0);
+    const capped = Math.min(a, COVER_SIZE) + (a > COVER_SIZE ? (a - COVER_SIZE) * 0.3 : 0);
     return raw < 0 ? -capped : capped;
   }
 
   // смена обложки извне: мгновенно (первая отрисовка) или кроссфейдом;
   // посреди жеста новая обложка откладывается до его развязки
-  function set(src, instant) {
+  function set(src: string, instant?: boolean): void {
     if (instant) {
       img.src = src;
       hideGhost();
@@ -77,20 +78,20 @@ export function createCover(box, img, options) {
     crossfade(src);
   }
 
-  function crossfade(src) {
-    if (reducedMotion()) {
+  function crossfade(src: string): void {
+    if (prefersReducedMotion()) {
       img.src = src;
       return;
     }
     clearTimeout(timer);
-    ghost.src = img.getAttribute("src");
+    ghost.src = img.getAttribute("src") as string;
     ghost.classList.add("show");
     void ghost.offsetWidth;
     ghost.style.transition = "opacity 260ms ease-out";
     ghost.style.opacity = "0";
     img.src = src;
     timer = setTimeout(function () {
-      timer = null;
+      timer = 0;
       hideGhost();
       ghost.style.transition = "";
       ghost.style.opacity = "";
@@ -120,7 +121,7 @@ export function createCover(box, img, options) {
     if (!dir && !vertical) {
       if (Math.abs(raw) < 8 && Math.abs(dy) < 8) return;
       // вертикальная ось -- не свайп-смена трека: жест просто умирает
-      // (сворачивание окна на вертикальном свайпе живёт в player.js)
+      // (сворачивание окна на вертикальном свайпе живёт в shell.ts)
       if (Math.abs(dy) > Math.abs(raw)) vertical = true;
     }
     if (vertical) return;
@@ -147,7 +148,7 @@ export function createCover(box, img, options) {
   box.addEventListener("pointerup", function (event) {
     if (mode !== "drag" || event.pointerId !== pid) return;
     const elapsed = performance.now() - startT;
-    const commit = neighbor && (Math.abs(dx) >= THRESHOLD || (Math.abs(dx) >= 20 && elapsed < 220));
+    const commit = neighbor !== null && (Math.abs(dx) >= COVER_THRESHOLD || (Math.abs(dx) >= 20 && elapsed < 220));
     settle(commit);
   });
 
@@ -156,14 +157,14 @@ export function createCover(box, img, options) {
     settle(false);
   });
 
-  function settle(commit) {
+  function settle(commit: boolean): void {
     mode = "settle";
     box.classList.remove("grabbing");
     if (!neighbor) {
       mode = "idle";
       return;
     }
-    if (reducedMotion()) {
+    if (prefersReducedMotion()) {
       clearMotion();
       hideGhost();
       mode = "idle";
@@ -171,20 +172,20 @@ export function createCover(box, img, options) {
       return;
     }
     clearTimeout(timer);
-    img.style.transition = "transform " + DURATION + "ms " + EASING;
-    ghost.style.transition = "transform " + DURATION + "ms " + EASING;
+    img.style.transition = "transform " + COVER_DURATION + "ms " + COVER_EASING;
+    ghost.style.transition = "transform " + COVER_DURATION + "ms " + COVER_EASING;
     if (commit) {
-      img.style.transform = "translateX(" + (dir > 0 ? -SIZE : SIZE) + "px)";
+      img.style.transform = "translateX(" + (dir > 0 ? -COVER_SIZE : COVER_SIZE) + "px)";
       ghost.style.transform = "translateX(0px)";
       timer = setTimeout(function () {
-        timer = null;
+        timer = 0;
         clearMotion();
         // призрак стоит точно на месте соседа: подмена src не видна
         img.src = pending || neighborCover;
         pending = null;
         hideGhost();
         mode = "idle";
-      }, DURATION + 60);
+      }, COVER_DURATION + 60);
       // трек запускается сразу: название, очередь и звук меняются
       // параллельно с догорающим жестом
       onAdvance(dir, neighbor);
@@ -192,7 +193,7 @@ export function createCover(box, img, options) {
       img.style.transform = "translateX(0px)";
       ghost.style.transform = "translateX(" + offsetFor(dir) + "px)";
       timer = setTimeout(function () {
-        timer = null;
+        timer = 0;
         clearMotion();
         hideGhost();
         mode = "idle";
@@ -201,7 +202,7 @@ export function createCover(box, img, options) {
           pending = null;
           crossfade(src);
         }
-      }, DURATION + 60);
+      }, COVER_DURATION + 60);
     }
   }
 

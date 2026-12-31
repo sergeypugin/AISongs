@@ -3,14 +3,24 @@
 // в миниатюре. Длительностей в meta.json нет -- добираем по одному
 // треку через Audio c preload="metadata" и кэшируем.
 
-export function createQueue(queueEl, songs, options) {
+import type { Song } from "../shared/types";
+
+export function createQueue(queueEl: HTMLElement, songs: Song[], options: {
+  fallbackCover: string;
+  formatTime: (value: number) => string;
+  onPick: (song: Song) => void;
+}): {
+  render(currentSrc: string | null): void;
+  update(currentSrc: string | null): void;
+  probeDurations(): void;
+} {
   let rendered = false;
-  const durations = new Map();
+  const durations = new Map<string, number>();
   const fallbackCover = options.fallbackCover;
   const onPick = options.onPick;
   const formatTime = options.formatTime;
 
-  function eqIcon() {
+  function eqIcon(): HTMLSpanElement {
     const eq = document.createElement("span");
     eq.className = "player-q-eq";
     for (let i = 0; i < 3; i++) eq.appendChild(document.createElement("i"));
@@ -18,7 +28,7 @@ export function createQueue(queueEl, songs, options) {
   }
 
   // полная перерисовка: заодно переносит подсветку текущего трека
-  function render(currentSrc) {
+  function render(currentSrc: string | null): void {
     rendered = true;
     queueEl.textContent = "";
     songs.forEach(function (song, index) {
@@ -70,10 +80,10 @@ export function createQueue(queueEl, songs, options) {
   // точечная подсветка без пересборки списка: скролл и ленивые картинки
   // не сбрасываются при смене трека; эквалайзер переносится в миниатюру
   // нового текущего трека
-  function update(currentSrc) {
+  function update(currentSrc: string | null): void {
     if (!rendered) return;
     const items = queueEl.children;
-    let eq = queueEl.querySelector(".player-q-eq");
+    let eq: Element | null = queueEl.querySelector(".player-q-eq");
     songs.forEach(function (song, index) {
       const li = items[index];
       if (!li) return;
@@ -90,7 +100,7 @@ export function createQueue(queueEl, songs, options) {
     });
   }
 
-  function refreshTimes() {
+  function refreshTimes(): void {
     if (!rendered) return;
     const cells = queueEl.querySelectorAll(".player-q-time");
     songs.forEach(function (song, index) {
@@ -100,9 +110,9 @@ export function createQueue(queueEl, songs, options) {
     });
   }
 
-  function probeDurations() {
+  function probeDurations(): void {
     let index = 0;
-    function next() {
+    function next(): void {
       if (index >= songs.length) return;
       const song = songs[index++];
       if (durations.has(song.audio)) {
@@ -113,7 +123,7 @@ export function createQueue(queueEl, songs, options) {
       probe.preload = "metadata";
       let finished = false;
       let timer = 0;
-      const done = function () {
+      const done = function (): void {
         if (finished) return;
         finished = true;
         clearTimeout(timer);

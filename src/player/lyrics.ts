@@ -5,15 +5,22 @@
 // содержимое бара за край клипа (overflow: clip не скроллится, но
 // scrollIntoView скроллил сам .player, пока он был overflow: hidden).
 
-export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
-  let activeLine = null;
+import { prefersReducedMotion } from "../shared/motion";
+import type { Song } from "../shared/types";
+
+export function createLyrics(lyricsEl: HTMLElement, shell: HTMLElement, getAudio: () => HTMLAudioElement | null, onSeek: () => void): {
+  render(song: Song): void;
+  update(): void;
+  seek(time: number): void;
+} {
+  let activeLine: HTMLElement | null = null;
   // после программной перемотки audio.currentTime доезжает не сразу:
   // до фактического применения подсветка и скролл считаются от цели
   // перемотки, иначе клик по строке отрабатывает только со следующей
-  let seekTarget = null;
+  let seekTarget: number | null = null;
   let seekAt = 0;
 
-  function render(song) {
+  function render(song: Song): void {
     lyricsEl.textContent = "";
     activeLine = null;
     song.sync.forEach(function (mark) {
@@ -24,27 +31,27 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
       }
       const el = document.createElement("p");
       el.className = "lyric-line";
-      el.dataset.start = mark.start;
-      el.dataset.end = mark.end;
+      el.dataset.start = String(mark.start);
+      el.dataset.end = String(mark.end);
       el.textContent = mark.text;
       lyricsEl.appendChild(el);
     });
   }
 
-  function highlight(line, forceScroll) {
+  function highlight(line: HTMLElement | null, forceScroll?: boolean): void {
     if (line === activeLine && !forceScroll) return;
     if (activeLine) activeLine.classList.remove("active");
     activeLine = line;
     if (activeLine) {
       activeLine.classList.add("active");
       if (shell.classList.contains("open")) {
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const reduced = prefersReducedMotion();
         activeLine.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
       }
     }
   }
 
-  function update() {
+  function update(): void {
     const audio = getAudio();
     if (!audio) return;
     let now = audio.currentTime;
@@ -54,8 +61,8 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
       now = seekTarget;
       if (settled || performance.now() - seekAt > 1500) seekTarget = null;
     }
-    const lines = lyricsEl.querySelectorAll(".lyric-line[data-start]");
-    let current = null;
+    const lines = lyricsEl.querySelectorAll<HTMLElement>(".lyric-line[data-start]");
+    let current: HTMLElement | null = null;
     for (const line of lines) {
       if (now >= Number(line.dataset.start) && now < Number(line.dataset.end)) {
         current = line;
@@ -66,7 +73,7 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
   }
 
   // программная перемотка: подсветка и скролл сразу по месту назначения
-  function seek(time) {
+  function seek(time: number): void {
     seekTarget = time;
     seekAt = performance.now();
     update();
@@ -75,7 +82,7 @@ export function createLyrics(lyricsEl, shell, getAudio, onSeek) {
   // Клик по строке текста -- перемотка; состояние паузы не меняется
   lyricsEl.addEventListener("click", function (event) {
     if (!(event.target instanceof Element)) return;
-    const line = event.target.closest(".lyric-line");
+    const line = event.target.closest<HTMLElement>(".lyric-line");
     const audio = getAudio();
     if (!line || !audio) return;
     const start = Number(line.dataset.start);

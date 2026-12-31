@@ -1,25 +1,30 @@
 // Лента демо: автоперелистывание только при нескольких страницах;
 // пауза на hover, фокус и аудио, ручное управление отключает autoplay.
+import { EVENTS } from "../shared/constants";
+import { prefersReducedMotion } from "../shared/motion";
+
 (function () {
   const AUTO_SECONDS = 6;
   const RESUME_MS = 12000;
-  const ribbon = document.querySelector("[data-ribbon]");
+  const ribbon = document.querySelector<HTMLElement>("[data-ribbon]");
   if (!ribbon) return;
 
-  const track = ribbon.querySelector(".ribbon-track");
+  const track = ribbon.querySelector<HTMLElement>(".ribbon-track");
+  if (!track) return;
   const cards = Array.from(track.children);
-  const dots = Array.from(ribbon.querySelectorAll(".ribbon-dot"));
-  const prev = ribbon.querySelector("[data-prev]");
-  const next = ribbon.querySelector("[data-next]");
+  const dots = Array.from(ribbon.querySelectorAll<HTMLElement>(".ribbon-dot"));
+  const prev = ribbon.querySelector<HTMLButtonElement>("[data-prev]");
+  const next = ribbon.querySelector<HTMLButtonElement>("[data-next]");
 
   let index = 0;
-  let timer = null;
-  let resumeTimer = null;
+  let timer: number | null = null;
+  let resumeTimer: number | null = null;
   let stopped = false;
   let playing = false;
   let pointerOver = false;
   let focusInside = false;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // кэшируем один раз при инициализации, как в исходнике
+  const reducedMotion = prefersReducedMotion();
 
   function pages() {
     const perView = window.matchMedia("(max-width: 720px)").matches ? 1 : 3;
@@ -33,7 +38,7 @@
     }
   }
 
-  function render() {
+  const render = () => {
     if (!cards.length) return;
     index = Math.max(0, Math.min(pages() - 1, index));
     // шаг = ширина карточки + gap 12px из blocks.css (.ribbon-track), менять синхронно
@@ -50,9 +55,9 @@
     if (next) next.disabled = index >= pages() - 1;
     if (pages() <= 1) clearAuto();
     else startAuto();
-  }
+  };
 
-  function go(delta) {
+  function go(delta: number) {
     index = Math.max(0, Math.min(pages() - 1, index + delta));
     render();
   }
@@ -93,17 +98,17 @@
   });
 
   ribbon.addEventListener("focusout", function (event) {
-    if (event.relatedTarget && ribbon.contains(event.relatedTarget)) return;
+    if (event.relatedTarget instanceof Node && ribbon.contains(event.relatedTarget)) return;
     focusInside = false;
     startAuto();
   });
 
-  document.addEventListener("song-audio-start", function () {
+  document.addEventListener(EVENTS.audioStart, function () {
     playing = true;
     clearAuto();
   });
 
-  document.addEventListener("song-audio-stop", function () {
+  document.addEventListener(EVENTS.audioStop, function () {
     playing = false;
     startAuto();
   });
