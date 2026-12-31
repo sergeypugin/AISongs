@@ -25,7 +25,7 @@
 ## Стек и структура
 
 - Eleventy 3.2.0, Node 26
-- шаблоны и данные -- в [site/](site/), клиентский код -- в [src/](src/), сборка -- `npm run build` (Eleventy + esbuild), вывод в [dist/](dist/) (в git не хранится)
+- шаблоны и данные -- в [site/](site/), клиентский код -- в [src/](src/), сборка -- `npm run build` (Eleventy + esbuild), вывод в `dist/` (в git не хранится)
 - деплой -- GitHub Actions в Yandex Object Storage на pesnya-ot-dushi.ru
 - устройства клиентского кода и сборки -- [docs/architecture.md](docs/architecture.md)
 
@@ -125,7 +125,7 @@ powershell.exe -NoProfile -Command "Start-Process -FilePath 'C:\Program Files\no
 ## Прочее
 
 - коммиты -- Conventional Commits, коммитить и пушить только по явной просьбе
-- служебные артефакты (скрипты фавиконки, исходники картинок) -- в [_ignore/](_ignore/), в деплой они не попадают
+- служебные артефакты (скрипты фавиконки, исходники картинок) -- в `_ignore/`, в деплой они не попадают
 - актуальный статус работ и отложенные идеи обсуждаются в задачах и ревью; отдельный plan.md в репозитории не ведётся
 - CI -- [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), две джобы:
   - verify: lint плюс build, гоняется и на PR

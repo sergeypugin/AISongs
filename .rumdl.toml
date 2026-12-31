@@ -12,6 +12,11 @@ disable = [
 [MD073]
 enabled = true
 
+[MD057]
+# каталоги вне git (dist и служебные _ignore) не существуют в чекауте CI,
+# локальная проверка ссылок на них не должна расходиться с CI
+ignore-patterns = ["^dist/", "^_ignore/"]
+
 [MD025]
 # frontmatter title не считается заголовком H1: в oferta.md H1 нужен на странице
 front_matter_title = ""
