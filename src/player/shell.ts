@@ -93,6 +93,9 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
   };
   syncMobile();
   mobile.addEventListener("change", syncMobile);
+  // подрастание бара при наведении: css-класс вместо :has, который
+  // старые ТВ-браузеры не умеют; на тачах жест не нужен
+  const hoverMedia = window.matchMedia("(hover: hover)");
   let lastFocus: HTMLElement | null = null; // куда вернуть фокус при сворачивании модалки
   let toastTimer: number | null = null;
   let clickGuard: number | null = null;
@@ -358,6 +361,15 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
   // свайп вниз по обложке -- та же непрерывная логика, что у шапки:
   // горизонтальную ось onSwipePanel сам отпускает смене трека
   onSwipePanel(coverBox, false);
+
+  if (hoverMedia.matches) {
+    minibar.addEventListener("mouseenter", function () {
+      shell.classList.add("hover-grow");
+    });
+    minibar.addEventListener("mouseleave", function () {
+      shell.classList.remove("hover-grow");
+    });
+  }
 
   function showRestored(time: number): void {
     // было ли окно развернуто: на новом визите возвращаем тот же вид

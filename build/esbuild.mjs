@@ -12,7 +12,9 @@ const options = {
   outdir: "dist/assets/js",
   bundle: true,
   format: "esm",
-  target: ["es2020"],
+  // es2018, а не es2020: ТВ-браузеры (webOS) сидят на старом Chromium,
+  // свежий синтаксис вроде ?./?? должен транслироваться, а не оставаться как есть
+  target: ["es2018"],
   // на прод -- сжатые бандлы без карт, в dev -- читабельный код с картой
   minify: !watch,
   sourcemap: watch ? "inline" : false,

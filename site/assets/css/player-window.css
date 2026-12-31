@@ -4,19 +4,29 @@
 
 .player-full {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
   padding: 14px 22px 24px;
   user-select: none;
+  background: var(--night);
   background:
     radial-gradient(110% 42% at 50% 27%, color-mix(in srgb, var(--player-img-top, var(--brown)) 44%, transparent) 0%, transparent 74%),
     radial-gradient(150% 30% at 50% 104%, color-mix(in srgb, var(--player-img-bottom, var(--brown)) 38%, transparent) 0%, transparent 80%);
   opacity: 0;
   visibility: hidden;
   transition: opacity 160ms ease-out, visibility 0s 160ms;
+}
+
+/* отступы между детьми -- маргинами, а не flex-gap:
+   на ТВ-браузерах (старый Chromium) flex-gap не работает */
+
+.player-full > * + * {
+  margin-top: 12px;
 }
 
 .player.open .player-full {
@@ -78,8 +88,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   flex: none;
+}
+
+.player-tabs > * + * {
+  margin-left: 8px;
 }
 
 .player-tab {
@@ -116,9 +129,12 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 6px;
   text-align: left;
   flex: none;
+}
+
+.player-meta > * + * {
+  margin-left: 6px;
 }
 
 .player-meta-text {
@@ -226,8 +242,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
   flex: none;
+}
+
+.player-controls > * + * {
+  margin-left: 16px;
 }
 
 /* заливные иконки в цвет кнопки: точечные селекторы, чтобы не задеть

@@ -51,11 +51,14 @@
 }
 
 /* призрак: вторая обложка -- сосед при свайпе или старая при кроссфейде;
-   centered через inset + margin auto, чтобы transform оставался жесту */
+   centered через маргины auto, чтобы transform оставался жесту */
 
 .player-cover-ghost {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   margin: auto;
   width: var(--cover-size);
   height: var(--cover-size);
@@ -136,7 +139,6 @@
 .player-stage > .player-queue.on {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   width: 100%;
   height: 100%;
   margin: 0;
@@ -147,6 +149,10 @@
   scrollbar-width: none;
 }
 
+.player-stage > .player-queue.on li + li {
+  margin-top: 2px;
+}
+
 .player-queue::-webkit-scrollbar {
   display: none;
 }
@@ -154,10 +160,13 @@
 .player-q-item {
   display: flex;
   align-items: center;
-  gap: 12px;
   padding: 6px 10px;
   border-radius: 12px;
   cursor: pointer;
+}
+
+.player-q-item > * + * {
+  margin-left: 12px;
 }
 
 .player-q-item:hover {
@@ -201,16 +210,14 @@
 
 .player-q-eq {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 3px;
   background: var(--eq-backdrop);
-}
-
-.player-q-item.current .player-q-eq {
-  display: flex;
 }
 
 .player-q-eq i {
@@ -218,6 +225,14 @@
   border-radius: 1.5px;
   background: var(--on-night);
   animation: q-eq 900ms ease-in-out infinite;
+}
+
+.player-q-eq i + i {
+  margin-left: 3px;
+}
+
+.player-q-item.current .player-q-eq {
+  display: flex;
 }
 
 .player-q-eq i:nth-child(1) {

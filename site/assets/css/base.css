@@ -124,16 +124,18 @@ html {
   color: var(--rose-deep);
 }
 
-.site-header nav {
-  display: flex;
-  gap: 28px;
-}
-
 .site-header nav a {
   color: var(--brown);
   text-decoration: none;
   font-weight: 600;
   font-size: 16px;
+}
+
+/* отступ между пунктами -- маргинами, а не flex-gap:
+   на ТВ-браузерах (старый Chromium) flex-gap не работает */
+
+.site-header nav a + a {
+  margin-left: 28px;
 }
 
 .site-header nav a:hover {
@@ -168,10 +170,9 @@ body.player-on .site-footer {
 }
 
 .footer-grid {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
   gap: 24px;
-  flex-wrap: wrap;
 }
 
 .footer-col p {
@@ -193,7 +194,7 @@ body.player-on .site-footer {
   color: var(--rose-deep);
 }
 
-@media (width <= 640px) {
+@media (max-width: 640px) {
   .header-grid {
     grid-template-columns: 1fr auto;
     grid-template-areas:
@@ -223,6 +224,10 @@ body.player-on .site-footer {
 
   .container {
     padding: 0 16px;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr;
   }
 }
 

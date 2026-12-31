@@ -12,10 +12,13 @@
 .chat-head {
   display: flex;
   align-items: center;
-  gap: 10px;
   padding: 10px 16px;
   background: var(--tan);
   border-bottom: 1px solid var(--camel-soft);
+}
+
+.chat-head > * + * {
+  margin-left: 10px;
 }
 
 .chat-head .avatar {
@@ -47,7 +50,10 @@
   padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+}
+
+.chat-body > * + * {
+  margin-top: 8px;
 }
 
 .bubble {
@@ -88,12 +94,14 @@
   float: right;
   display: flex;
   align-items: center;
-  gap: 3px;
   margin: 7px -2px 1px 10px;
   font-size: 11px;
   color: var(--brown);
   opacity: .8;
-  font-variant-numeric: tabular-nums;
+}
+
+.msg-meta > * + * {
+  margin-left: 3px;
 }
 
 .bubble.us .msg-meta .checks {
@@ -122,9 +130,12 @@
 .bank-line {
   display: flex;
   align-items: center;
-  gap: 14px;
   align-self: stretch;
   margin: 6px 8px;
+}
+
+.bank-line > * + * {
+  margin-left: 14px;
 }
 
 .bank-line::before,
@@ -150,7 +161,6 @@
 .audio-file {
   display: flex;
   align-items: center;
-  gap: 10px;
   width: fit-content;
   background: transparent;
   border: none;
@@ -160,6 +170,10 @@
   font-family: var(--font-body);
   max-width: 100%;
   margin-bottom: 6px;
+}
+
+.audio-file > * + * {
+  margin-left: 10px;
 }
 
 .audio-file:hover {
@@ -190,7 +204,10 @@
 .audio-file.playing .file-play::after {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   margin: auto;
   width: 10px;
   height: 10px;
@@ -202,7 +219,6 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
   min-width: 0;
 }
 
@@ -227,10 +243,13 @@
 .chat-input {
   display: flex;
   align-items: center;
-  gap: 8px;
   padding: 10px 14px;
   border-top: 1px solid var(--camel-soft);
   background: var(--card);
+}
+
+.chat-input > * + * {
+  margin-left: 8px;
 }
 
 .chat-icon {
@@ -271,11 +290,18 @@
 .song-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   margin-top: 8px;
   font-size: 12px;
   font-weight: 700;
   color: var(--rose-deep);
+}
+
+.song-toggle > * + * {
+  margin-left: 6px;
+}
+
+.audio-file .file-info > * + * {
+  margin-top: 1px;
 }
 
 .song-toggle::after {

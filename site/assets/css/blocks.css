@@ -3,12 +3,18 @@
 .hero {
   display: flex;
   align-items: center;
-  gap: 32px;
   border: 1px solid var(--camel-soft);
   border-radius: 20px;
   background: var(--bg);
   padding: 40px 32px;
   margin-top: 24px;
+}
+
+/* отступы между детьми -- маргинами, а не flex-gap:
+   на ТВ-браузерах (старый Chromium) flex-gap не работает */
+
+.hero > * + * {
+  margin-left: 32px;
 }
 
 .hero-text {
@@ -31,9 +37,13 @@
 
 .hero-actions {
   display: flex;
-  gap: 14px;
   flex-wrap: wrap;
   align-items: center;
+  margin: -14px 0 0 -14px;
+}
+
+.hero-actions > * {
+  margin: 14px 0 0 14px;
 }
 
 .price-hint {
@@ -42,7 +52,7 @@
   margin: 10px 0 0;
 }
 
-@media (width <= 720px) {
+@media (max-width: 720px) {
   .hero {
     flex-direction: column;
     padding: 32px 20px;
@@ -53,6 +63,11 @@
     max-width: 280px;
     transform: none;
   }
+
+  .hero > * + * {
+    margin-left: 0;
+    margin-top: 24px;
+  }
 }
 
 /* кнопки */
@@ -60,7 +75,6 @@
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   padding: 14px 26px;
   border-radius: 999px;
   font-size: 16px;
@@ -152,8 +166,11 @@
 
 .ribbon-track {
   display: flex;
-  gap: 12px;
   transition: transform .5s ease;
+}
+
+.ribbon-track > * + * {
+  margin-left: 12px;
 }
 
 .ribbon .card {
@@ -164,8 +181,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
   margin-top: 16px;
+}
+
+.ribbon-nav > * + * {
+  margin-left: 16px;
 }
 
 .ribbon-arrow {
@@ -189,7 +209,10 @@
 
 .ribbon-dots {
   display: flex;
-  gap: 4px;
+}
+
+.ribbon-dots > * + * {
+  margin-left: 4px;
 }
 
 .ribbon-dot {
@@ -206,7 +229,10 @@
 .ribbon-dot::before {
   content: "";
   position: absolute;
-  inset: 9px;
+  top: 9px;
+  right: 9px;
+  bottom: 9px;
+  left: 9px;
   border-radius: 50%;
   background: var(--camel-soft);
   transition: background 180ms ease-out, transform 180ms ease-out;
@@ -217,7 +243,7 @@
   transform: scale(1.15);
 }
 
-@media (width <= 720px) {
+@media (max-width: 720px) {
   .ribbon .card {
     flex: 0 0 100%;
   }
@@ -248,7 +274,10 @@
 .play.playing::after {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   margin: auto;
   width: 12px;
   height: 12px;
@@ -271,17 +300,24 @@
 
 .order-demo {
   display: flex;
-  gap: 32px;
   align-items: flex-start;
   flex-wrap: wrap;
+  margin: -32px 0 0 -32px;
+}
+
+.order-demo > * {
+  margin: 32px 0 0 32px;
 }
 
 .order-side {
   flex: 1 1 320px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   min-width: 260px;
+}
+
+.order-side > * + * {
+  margin-top: 14px;
 }
 
 .order-note {
@@ -294,9 +330,13 @@
 
 .steps {
   display: flex;
-  gap: 12px;
   flex-wrap: wrap;
   counter-reset: step;
+  margin: -12px 0 0 -12px;
+}
+
+.steps > * {
+  margin: 12px 0 0 12px;
 }
 
 .step {
@@ -351,7 +391,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
+}
+
+.example-card-head > * + * {
+  margin-left: 20px;
 }
 
 .example-card h2 {
@@ -389,7 +432,7 @@
   margin-top: 24px;
 }
 
-@media (width <= 640px) {
+@media (max-width: 640px) {
   .example-card {
     padding: 16px;
   }

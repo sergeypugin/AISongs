@@ -123,8 +123,11 @@
   height: var(--bar-h);
   display: flex;
   align-items: center;
-  gap: 12px;
   padding: 0 12px;
+}
+
+.player-mini-row > * + * {
+  margin-left: 12px;
 }
 
 .player-mini-row .player-toggle {

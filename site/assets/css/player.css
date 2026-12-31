@@ -15,6 +15,7 @@
   background: var(--night);
   color: var(--on-night);
   box-shadow: var(--shadow-panel);
+  overflow: hidden;
   overflow: clip;
   display: none;
   transition:
@@ -59,10 +60,12 @@
 }
 
 /* при наведении на бар панель подрастает вверх: показываются грип и ряд
-   режимов, сам ряд музыки остается прижат к нижнему краю */
+   режимов, сам ряд музыки остается прижат к нижнему краю. Класс ставит
+   src/player/shell.ts по mouseenter/leave -- :has старые ТВ-браузеры
+   не умеют */
 
 @media (hover: hover) {
-  .player:not(.open):has(.player-minibar:hover) {
+  .player.hover-grow:not(.open) {
     height: 130px;
   }
 }
