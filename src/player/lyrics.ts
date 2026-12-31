@@ -1,9 +1,10 @@
 // Текст песни (караоке): строки sync.json, gap -- отступ перед строкой.
-// Подсветка включается всегда, тайминги есть у каждой строки; клик по
-// строке перематывает, не трогая паузу. Автоскролл к активной строке
-// работает только при развернутой панели: у свернутой он сдвигал
-// содержимое бара за край клипа (overflow: clip не скроллится, но
-// scrollIntoView скроллил сам .player, пока он был overflow: hidden).
+// Подсветка включается всегда, тайминги есть у каждой строки; строка активна
+// до начала следующей (end не участвует -- в паузах между строками текст
+// не гаснет); клик по строке перематывает, не трогая паузу. Автоскролл
+// к активной строке работает только при развернутой панели: у свернутой
+// он сдвигал содержимое бара за край клипа (overflow: clip не скроллится,
+// но scrollIntoView скроллил сам .player, пока он был overflow: hidden).
 
 import { prefersReducedMotion } from "../shared/motion";
 import type { Song } from "../shared/types";
@@ -32,7 +33,6 @@ export function createLyrics(lyricsEl: HTMLElement, shell: HTMLElement, getAudio
       const el = document.createElement("p");
       el.className = "lyric-line";
       el.dataset.start = String(mark.start);
-      el.dataset.end = String(mark.end);
       el.textContent = mark.text;
       lyricsEl.appendChild(el);
     });
@@ -62,12 +62,12 @@ export function createLyrics(lyricsEl: HTMLElement, shell: HTMLElement, getAudio
       if (settled || performance.now() - seekAt > 1500) seekTarget = null;
     }
     const lines = lyricsEl.querySelectorAll<HTMLElement>(".lyric-line[data-start]");
+    // строки отсортированы по start на сборке: активна последняя строка,
+    // чей start уже прошёл, -- подсветка держится до начала следующей
     let current: HTMLElement | null = null;
     for (const line of lines) {
-      if (now >= Number(line.dataset.start) && now < Number(line.dataset.end)) {
-        current = line;
-        break;
-      }
+      if (now < Number(line.dataset.start)) break;
+      current = line;
     }
     highlight(current);
   }
