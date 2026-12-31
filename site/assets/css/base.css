@@ -11,6 +11,10 @@ body {
   line-height: 1.6;
   color: var(--ink);
   background: var(--bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 h1,
@@ -148,6 +152,7 @@ html {
 }
 
 .site-footer {
+  margin-top: auto;
   border-top: 1px solid var(--camel-soft);
   padding: 40px 0 48px;
   font-size: 15px;
