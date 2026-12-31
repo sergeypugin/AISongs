@@ -488,9 +488,9 @@
 }
 
 /* пока плеер висит внизу, кнопка «наверх» не нужна; перекрывает .visible
-   по специфичности (body:has весомее двух классов), не по порядку файлов */
+   по специфичности (body.player-on весомее двух классов), не по порядку */
 
-body:has(.player.on) .back-to-top-btn {
+body.player-on .back-to-top-btn {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;

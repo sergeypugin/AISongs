@@ -183,10 +183,17 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
     restoreFocus();
   }
 
+  // класс на body дублирует .on на панели: им пользуется css страницы
+  // (футер и кнопка «наверх»), :has старые ТВ-браузеры не умеют
+  function setPanelOn(value: boolean): void {
+    shell.classList.toggle("on", value);
+    document.body.classList.toggle("player-on", value);
+  }
+
   // панельная часть завершения: прячем панель целиком (звуковую делает core)
   function hidePanel(): void {
     shell.classList.remove("open");
-    shell.classList.remove("on");
+    setPanelOn(false);
     saveOpen(false);
     syncScrollLock();
     restoreFocus();
@@ -205,7 +212,7 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
   // панель, спрятанная после конца очереди, возвращается на свое место
   function revealPanel(): void {
     if (!shell.classList.contains("on")) position.placeHome();
-    shell.classList.add("on");
+    setPanelOn(true);
   }
 
   // режимы восстанавливаются из хранилища, затем применяются к движку
@@ -354,7 +361,7 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
 
   function showRestored(time: number): void {
     // было ли окно развернуто: на новом визите возвращаем тот же вид
-    shell.classList.add("on");
+    setPanelOn(true);
     miniTimeEl.textContent = formatTime(time);
     fills.forEach(function (fill) {
       fill.style.width = "0%";
