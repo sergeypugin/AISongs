@@ -7,7 +7,7 @@
 import { FALLBACK_COVER } from "../shared/constants";
 import { requireEl, requireAll } from "../shared/dom";
 import { formatTime } from "../shared/format";
-import type { Song } from "../shared/types";
+import type { Song, SongIndex, SyncLine } from "../shared/types";
 import { applyCoverColors } from "./colors";
 import { createCover } from "./cover";
 import { createLyrics } from "./lyrics";
@@ -28,13 +28,17 @@ function main(): void {
   const shell = document.querySelector<HTMLElement>("[data-player]");
   if (!dataEl || !shell) return;
 
-  let songs: Song[];
+  let index: SongIndex[];
   try {
-    songs = JSON.parse(dataEl.textContent ?? "") as Song[];
+    index = JSON.parse(dataEl.textContent ?? "") as SongIndex[];
   } catch {
     // пустой или битый songs-data -- модуль просто не запускается
     return;
   }
+  // текст и тайминги догружаются fetch-ом: до загрузки текст пуст
+  const songs: Song[] = index.map(function (entry) {
+    return { ...entry, sync: [] };
+  });
   const bySrc = new Map(songs.map(function (song) { return [song.audio, song] as const; }));
 
   const titles = requireAll<HTMLElement>(shell, "[data-player-title]");
@@ -175,14 +179,29 @@ function main(): void {
   });
 
   // смена отображаемого трека: заголовки, обложка, текст и очередь
+  const syncCache = new Map<string, Promise<SyncLine[]>>();
+  let shownSrc: string | null = null;
   ctx.showSong = function (song) {
+    shownSrc = song.audio;
     titles.forEach(function (el) {
       el.textContent = song.title;
       ctx.swapIn(el);
     });
     whoEl.textContent = song.who;
     ctx.swapIn(whoEl);
-    lyrics.render(song);
+    if (song.sync.length) {
+      lyrics.render(song);
+    } else {
+      void loadSync(song).then(function () {
+        if (shownSrc !== song.audio) return;
+        lyrics.render(song);
+        lyrics.update();
+      }, function () {
+        // сборка проверяет sync.json, так что сбой здесь -- транспорт:
+        // молча оставлять пустой текст нельзя, но и ронять вкладку -- тоже
+        if (shownSrc === song.audio) ctx.showToast("Не удалось загрузить текст песни");
+      });
+    }
     const cover = song.cover || FALLBACK_COVER;
     coverView.set(cover);
     applyCoverColors(cover);
@@ -207,4 +226,28 @@ function main(): void {
   const linkedSong = songs.find(function (song) { return song.id === songId; });
   if (linkedSong) ctx.play(linkedSong.audio, 0, true, "about", false, true, true);
   else ctx.restoreLast();
+
+  // текст и тайминги песни -- fetch из songs/<id>/sync.json (passthrough
+  // в eleventy.config.js): кэш промисов не дублирует запросы, сбойный
+  // промис тоже кэшируется -- повторных сетевых попыток до перезагрузки нет
+  function loadSync(song: Song): Promise<SyncLine[]> {
+    let pending = syncCache.get(song.id);
+    if (!pending) {
+      pending = fetch("/songs/" + song.id + "/sync.json").then(function (res) {
+        if (!res.ok) throw new Error("sync.json " + song.id + ": HTTP " + res.status);
+        return res.json() as Promise<SyncLine[]>;
+      }).then(function (lines) {
+        if (!Array.isArray(lines) || lines.length === 0) {
+          throw new Error("sync.json " + song.id + ": пустой или не массив");
+        }
+        song.sync = lines;
+        return lines;
+      });
+      syncCache.set(song.id, pending);
+      pending.catch(function (err) {
+        console.error("Не удалось загрузить текст песни:", err);
+      });
+    }
+    return pending;
+  }
 }

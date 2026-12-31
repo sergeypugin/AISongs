@@ -209,5 +209,19 @@ module.exports = function () {
     }
   }
 
-  return { all, byId };
+  // Лёгкий индекс для плеера: в HTML уходит только он, полный каталог
+  // с sync и lyrics остаётся серверным (chat, examples, лента). Текст
+  // и тайминги плеер догружает fetch-ом из songs/<id>/sync.json
+  const index = all.map((song) => ({
+    id: song.id,
+    title: song.title,
+    who: song.who,
+    order: song.order,
+    fragmentStart: song.fragmentStart,
+    duration: song.duration,
+    cover: song.cover,
+    audio: song.audio
+  }));
+
+  return { all, byId, index };
 };

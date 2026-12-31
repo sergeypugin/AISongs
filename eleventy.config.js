@@ -46,6 +46,8 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("songs/**/*.png");
   eleventyConfig.addPassthroughCopy("songs/**/*.webp");
   eleventyConfig.addPassthroughCopy("songs/**/*.svg");
+  // sync.json нужен не только сборке: плеер догружает текст fetch-ом
+  eleventyConfig.addPassthroughCopy("songs/**/sync.json");
 
   eleventyConfig.addFilter("tojson", (value) => JSON.stringify(value).replace(/</g, "\\u003c"));
 

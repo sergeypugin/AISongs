@@ -20,11 +20,13 @@
 
 Переезд с десяти отдельных JS-файлов на два бандла уменьшил число запросов страницы с 24 до 17. Замер на проде (декабрь 2026, Playwright resource timing, кэш браузера отключён для неизменённых файлов ревалидацией 304): вес страницы без музыки не изменился -- около 176 КБ на проводе при первом заходе и около 100 КБ на диске, повторный заход -- 5.1 КБ на 304-х, первая краска за 0.31 с. Основной вес страницы -- четыре шрифта woff2 (~97 КБ из 176), поэтому выигрыш от склейки JS -- в числе запросов, а не в байтах: параллельные запросы через H2 и так дёшевы, а на медленных мобильных соединениях каждый лишний round-trip стоит заметнее, чем лишний килобайт минифицированного кода.
 
+Позже полный каталог песен в songs-data сменился лёгким индексом: в каждую страницу вместо ~41 КБ каталога (весь sync и текст) встраивается 1.8 КБ (id, название, исполнитель, порядок, длительность, обложка, audio), а текст с таймингами плеер догружает fetch-ом из `songs/<id>/sync.json` при показе трека.
+
 ## Раскладка модулей
 
 ```mermaid
 flowchart TD
-    DATA["songs-data из player.njk"] --> INDEX
+    DATA["songs-data: лёгкий индекс из player.njk"] --> INDEX
     subgraph SRC["src/player -- бандл player.js"]
         INDEX["index.ts -- точка входа, склейка"] --> CORE["core.ts -- аудио, очередь, restore"]
         INDEX --> SHELL["shell.ts -- окно, модалка, жесты"]
@@ -47,7 +49,7 @@ flowchart TD
 
 ### src/shared
 
-- [types.ts](../src/shared/types.ts) -- контракты данных: Song, SyncLine и типы опций модулей. Поля Song совпадают с тем, что собирает [site/_data/songs.js](../site/_data/songs.js)
+- [types.ts](../src/shared/types.ts) -- контракты данных: SongIndex (лёгкий индекс из songs-data), Song с догруженным sync, SyncLine и типы опций модулей. Поля совпадают с тем, что собирает [site/_data/songs.js](../site/_data/songs.js)
 - [constants.ts](../src/shared/constants.ts) -- единственный источник констант в JS: размеры панели (бар 400/72, окно 460/640), строка `MOBILE_QUERY`, пороги свайпов, ключи localStorage, имена событий. В css значения уходят переменными -- геометрию выставляет [position.ts](../src/player/position.ts), размер обложки [cover.ts](../src/player/cover.ts); мобильная ветка css включается классом is-mobile от [shell.ts](../src/player/shell.ts)
 - [dom.ts](../src/shared/dom.ts) -- `requireEl`/`requireAll`: fail-fast поиск обязательных элементов разметки. Клиентский код договорились делать fail-fast: битая разметка падает громко при инициализации, а не тихо глючит. Опциональные места ищутся обычным querySelector и обрабатывают null
 - [storage.ts](../src/shared/storage.ts) -- обёртки localStorage/sessionStorage: в приватном режиме браузер бросает исключение на setItem/getItem, обёртки молча работают без запоминания
@@ -58,7 +60,7 @@ flowchart TD
 
 Плеер собирается из слоёв через общий контекст:
 
-- [index.ts](../src/player/index.ts) -- точка входа. Гвардит наличие разметки и songs-data, разбирает JSON песен, собирает DOM-ссылки, создаёт листовые модули и склеивает слои. Здесь же hash-ссылки `/#id` и restore последнего трека
+- [index.ts](../src/player/index.ts) -- точка входа. Гвардит наличие разметки и songs-data, разбирает лёгкий индекс песен, догружает sync.json fetch-ом (кэш промисов, сбой -- тост и ошибка в консоли), собирает DOM-ссылки, создаёт листовые модули и склеивает слои. Здесь же hash-ссылки `/#id` и restore последнего трека
 - [core.ts](../src/player/core.ts) -- аудио-движок. Владеет состоянием: текущий src, очередь, repeat/shuffle, restore. Длительности треков приходят с сборки в songs-data, прогресс восстанавливается сразу после перезагрузки. Никакой верстки -- только состояние, события и вызовы контекста
 - [shell.ts](../src/player/shell.ts) -- оболочка окна. Раскрытие/сворачивание (морф бара в окно), вкладки, мобильная модальность (player-lock, aria-modal, inert, фокус-ловушка Tab), вертикальные свайпы мобильной ветки, тосты
 
@@ -98,7 +100,7 @@ CI -- [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml), две 
 
 - селекторные: все `data-player-*`, чипы `data-audio`/`data-start`, `data-clamp` -- из [site/_includes/player.njk](../site/_includes/player.njk), [site/index.njk](../site/index.njk), [site/examples.njk](../site/examples.njk), [site/_includes/chat.njk](../site/_includes/chat.njk). Обязательные элементы падают при инициализации (fail-fast), значит переименование класса в разметке заметно сразу
 - классы состояний: on/open/dragging/paused/player-lock/show/active -- переключает TS, стилизует css в [site/assets/css/](../site/assets/css/)
-- данные: `{{ songs.all | tojson | safe }}` в `script#songs-data`; структура Song в [types.ts](../src/shared/types.ts) повторяет вывод [site/_data/songs.js](../site/_data/songs.js). Битые данные роняют сборку, поэтому клиент вправе не защищаться от пустого sync
+- данные: в HTML уходит лёгкий индекс -- `{{ songs.index | tojson | safe }}` в `script#songs-data`; текст и тайминги плеер догружает fetch-ом из `songs/<id>/sync.json` (passthrough в [eleventy.config.js](../eleventy.config.js), загрузчик с кэшем промисов -- в [index.ts](../src/player/index.ts)). Типы SongIndex и Song в [types.ts](../src/shared/types.ts) повторяют вывод [site/_data/songs.js](../site/_data/songs.js). Битые данные роняют сборку, поэтому клиент вправе не защищаться от содержимого sync; сбой загрузки -- тост и ошибка в консоли, тихой порчи текста нет
 - события: `song-audio-start`/`song-audio-stop` на document, имена -- в [constants.ts](../src/shared/constants.ts), источник -- [core.ts](../src/player/core.ts), слушатель -- [ribbon.ts](../src/ui/ribbon.ts)
 - константы: размеры панели и обложки собраны в [constants.ts](../src/shared/constants.ts); в css они попадают переменными -- геометрию панели выставляет [position.ts](../src/player/position.ts), размер обложки [cover.ts](../src/player/cover.ts), мобильная ветка css включается классом is-mobile, который ставит [shell.ts](../src/player/shell.ts) по строке `MOBILE_QUERY`. Заводить px-дубли констант в css нельзя
 - состояния плеера: класс is-mobile на панели переключает мобильную ветку в player.css, player-window.css и player-stage.css -- media query в css не дублируется

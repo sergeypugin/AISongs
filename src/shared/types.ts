@@ -1,5 +1,6 @@
-// Формат данных песен: приходит из songs-data JSON (player.njk),
-// наполняется site/_data/songs.js на сборке
+// Форматы данных: лёгкий индекс песен приходит из songs-data JSON
+// (player.njk), наполняется site/_data/songs.js на сборке; текст и тайминги
+// плеер догружает fetch-ом из songs/<id>/sync.json и кладёт в поле sync
 export interface SyncLine {
   start: number;
   end: number;
@@ -7,16 +8,17 @@ export interface SyncLine {
   gap?: boolean;
 }
 
-export interface Song {
+export interface SongIndex {
   id: string;
   title: string;
   who: string;
   order: number;
   fragmentStart: number;
-  startLabel: string;
   duration: number;
-  sync: SyncLine[];
-  lyrics: string;
   cover: string | null;
   audio: string;
+}
+
+export interface Song extends SongIndex {
+  sync: SyncLine[];
 }
