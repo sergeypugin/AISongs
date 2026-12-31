@@ -3,6 +3,104 @@ const path = require("path");
 
 const SONGS_DIR = path.resolve(__dirname, "../../songs");
 
+// Таблицы MPEG Layer III: индексация битрейта/частоты идет по байтам заголовка
+// кадра; version 3 -- MPEG1, 2 -- MPEG2, 0 -- MPEG2.5 (1 -- зарезервирован)
+const MP3_BITRATES = {
+  3: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+  2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  0: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
+};
+const MP3_SAMPLERATES = {
+  3: [44100, 48000, 32000],
+  2: [22050, 24000, 16000],
+  0: [11025, 12000, 8000]
+};
+
+// Разбор заголовка кадра с позиции offset; возвращает null для мусора.
+// layer хранится инвертированным в заголовке: 01 -- Layer III
+function parseFrameHeader(buf, offset) {
+  if (buf[offset] !== 0xff || (buf[offset + 1] & 0xe0) !== 0xe0) return null;
+  const version = (buf[offset + 1] >> 3) & 3;
+  const layer = (buf[offset + 1] >> 1) & 3;
+  const bitrateIndex = buf[offset + 2] >> 4;
+  const samplerateIndex = (buf[offset + 2] >> 2) & 3;
+  if (version === 1 || layer !== 1 || bitrateIndex === 0 || bitrateIndex === 15 || samplerateIndex === 3) return null;
+  return {
+    version: version,
+    bitrate: MP3_BITRATES[version][bitrateIndex] * 1000,
+    samplerate: MP3_SAMPLERATES[version][samplerateIndex],
+    padding: (buf[offset + 2] >> 1) & 1,
+    mode: (buf[offset + 3] >> 6) & 3
+  };
+}
+
+// Длительность mp3 из заголовков: Xing/Info-тег VBR-кадра дает точное число
+// кадров; для CBR без тега -- оценка по размеру файла и битрейту (проверяем,
+// что второй кадр с тем же битрейтом). VBR без тега не вычислим -- падение
+// сборки с понятной ошибкой. Читаются только первые килобайты файла
+function mp3Duration(filePath, label) {
+  const fail = (message) => {
+    throw new Error(`Cannot compute duration of audio.mp3 in ${label}/: ${message}`);
+  };
+  const size = fs.statSync(filePath).size;
+  const fd = fs.openSync(filePath, "r");
+  try {
+    const head = Buffer.alloc(10);
+    fs.readSync(fd, head, 0, 10, 0);
+    let audioStart = 0;
+    if (head.toString("ascii", 0, 3) === "ID3") {
+      // размер тега -- synchsafe-целое из младших 7 бит четырех байтов
+      audioStart = 10 + ((head[6] & 0x7f) << 21 | (head[7] & 0x7f) << 14 | (head[8] & 0x7f) << 7 | (head[9] & 0x7f));
+    }
+    const buf = Buffer.alloc(8192);
+    const read = fs.readSync(fd, buf, 0, 8192, audioStart);
+
+    let offset = -1;
+    let frame = null;
+    for (let i = 0; i < read - 4; i += 1) {
+      const parsed = parseFrameHeader(buf, i);
+      if (parsed) {
+        offset = i;
+        frame = parsed;
+        break;
+      }
+    }
+    if (!frame) fail("frame header not found in the first KB after the ID3 tag");
+
+    const samplesPerFrame = frame.version === 3 ? 1152 : 576;
+    const frameSize = Math.floor(samplesPerFrame / 8 * frame.bitrate / frame.samplerate) + frame.padding;
+
+    // Xing/Info лежит после заголовка и side info: stereo 32/17, mono 9/17
+    // байт в зависимости от версии; mode 3 -- mono
+    const sideInfo = frame.version === 3 ? (frame.mode === 3 ? 17 : 32) : (frame.mode === 3 ? 9 : 17);
+    const tagOffset = offset + 4 + sideInfo;
+    if (tagOffset + 12 < read) {
+      const tag = buf.toString("ascii", tagOffset, tagOffset + 4);
+      if (tag === "Xing" || tag === "Info") {
+        const flags = buf.readUInt32BE(tagOffset + 4);
+        if (flags & 1) {
+          const frames = buf.readUInt32BE(tagOffset + 8);
+          const duration = frames * samplesPerFrame / frame.samplerate;
+          if (!(duration > 0)) fail("Xing tag declares zero frames");
+          return Math.round(duration * 10) / 10;
+        }
+      }
+    }
+
+    // CBR: у следующего кадра тот же битрейт -- оцениваем по размеру данных
+    const next = parseFrameHeader(buf, offset + frameSize);
+    if (next && next.bitrate === frame.bitrate) {
+      const dataStart = audioStart + offset;
+      const duration = (size - dataStart) * 8 / frame.bitrate;
+      if (!(duration > 0)) fail("file too small for the declared bitrate");
+      return Math.round(duration * 10) / 10;
+    }
+    fail("VBR without Xing/Info tag -- перекодируйте файл или добавьте тег");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 module.exports = function () {
   const all = fs.readdirSync(SONGS_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -85,6 +183,7 @@ module.exports = function () {
         ...meta,
         fragmentStart: start,
         startLabel,
+        duration: mp3Duration(audioPath, entry.name),
         sync,
         lyrics,
         cover: coverPath ? `/songs/${meta.id}/${path.basename(coverPath)}` : null,

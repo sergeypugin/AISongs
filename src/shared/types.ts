@@ -14,6 +14,7 @@ export interface Song {
   order: number;
   fragmentStart: number;
   startLabel: string;
+  duration: number;
   sync: SyncLine[];
   lyrics: string;
   cover: string | null;

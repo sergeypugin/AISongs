@@ -39,7 +39,6 @@ export interface PositionApi {
 export interface QueueApi {
   render(current: string | null): void;
   update(current: string | null): void;
-  probeDurations(): void;
 }
 
 export interface LyricsApi {
@@ -391,7 +390,6 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
     });
     if (next === "queue") {
       queue.render(ctx.getCurrentSrc());
-      queue.probeDurations();
     }
     if (next === "lyrics") lyrics.update();
   }

@@ -176,15 +176,8 @@ export function createCore(ctx: PlayerContext): void {
     paused = true;
     ctx.syncPause(true);
     ctx.showRestored(time);
-    // длительность трека неизвестна без загрузки: добираем metadata-пробой
-    const probe = new Audio();
-    probe.preload = "metadata";
-    probe.addEventListener("loadedmetadata", function () {
-      if (audio || currentSrc || !restored) return;
-      if (!Number.isFinite(probe.duration) || probe.duration <= 0) return;
-      ctx.paintRestored(time, probe.duration);
-    }, { once: true });
-    probe.src = saved.src;
+    // длительность известна с сборки: красим прогресс сразу, без проб
+    ctx.paintRestored(time, song.duration);
   }
 
   // song-audio-stop на паузе сознательно не эмитится: лента возобновляет

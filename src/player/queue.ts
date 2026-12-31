@@ -1,7 +1,6 @@
 // Очередь треков: список каталога с номером, миниатюрой, названием,
 // исполнителем и длительностью; текущий трек подсвечен эквалайзером
-// в миниатюре. Длительностей в meta.json нет -- добираем по одному
-// треку через Audio c preload="metadata" и кэшируем.
+// в миниатюре. Длительность приходит с сборки в songs-data
 
 import type { Song } from "../shared/types";
 
@@ -12,10 +11,8 @@ export function createQueue(queueEl: HTMLElement, songs: Song[], options: {
 }): {
   render(currentSrc: string | null): void;
   update(currentSrc: string | null): void;
-  probeDurations(): void;
 } {
   let rendered = false;
-  const durations = new Map<string, number>();
   const fallbackCover = options.fallbackCover;
   const onPick = options.onPick;
   const formatTime = options.formatTime;
@@ -63,8 +60,7 @@ export function createQueue(queueEl: HTMLElement, songs: Song[], options: {
 
       const time = document.createElement("span");
       time.className = "player-q-time";
-      const duration = durations.get(song.audio);
-      time.textContent = duration ? formatTime(duration) : "";
+      time.textContent = song.duration ? formatTime(song.duration) : "";
 
       li.appendChild(num);
       li.appendChild(thumb);
@@ -100,53 +96,8 @@ export function createQueue(queueEl: HTMLElement, songs: Song[], options: {
     });
   }
 
-  function refreshTimes(): void {
-    if (!rendered) return;
-    const cells = queueEl.querySelectorAll(".player-q-time");
-    songs.forEach(function (song, index) {
-      const cell = cells[index];
-      const duration = durations.get(song.audio);
-      if (cell && duration) cell.textContent = formatTime(duration);
-    });
-  }
-
-  function probeDurations(): void {
-    let index = 0;
-    function next(): void {
-      if (index >= songs.length) return;
-      const song = songs[index++];
-      if (durations.has(song.audio)) {
-        next();
-        return;
-      }
-      const probe = new Audio();
-      probe.preload = "metadata";
-      let finished = false;
-      let timer = 0;
-      const done = function (): void {
-        if (finished) return;
-        finished = true;
-        clearTimeout(timer);
-        if (Number.isFinite(probe.duration) && probe.duration > 0) {
-          durations.set(song.audio, probe.duration);
-        }
-        probe.removeAttribute("src");
-        probe.load();
-        refreshTimes();
-        next();
-      };
-      probe.addEventListener("loadedmetadata", done, { once: true });
-      probe.addEventListener("error", done, { once: true });
-      // зависший запрос не должен навсегда блокировать цепочку дозагрузки
-      timer = setTimeout(done, 5000);
-      probe.src = song.audio;
-    }
-    next();
-  }
-
   return {
     render: render,
-    update: update,
-    probeDurations: probeDurations
+    update: update
   };
 }
