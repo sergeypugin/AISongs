@@ -1,6 +1,6 @@
 // Позиция плавающей панели: размещение бара и окна, перетаскивание за
-// грип, сохранение позиции в localStorage. Размеры состояний держатся
-// синхронно с player.css (бар 400px/72px, окно 460px/640px).
+// грип, сохранение позиции в localStorage. Геометрия панели в css читает
+// переменные --panel-*, выставленные ниже из src/shared/constants.ts.
 // Панель всегда стоит на якоре по нижнему краю (inline left/bottom):
 // при наведении она подрастает вверх, а ряд музыки не уезжает вниз.
 
@@ -11,6 +11,7 @@ import {
   OPEN_H,
   OPEN_W,
   PANEL_MARGIN,
+  PANEL_RADIUS,
   STORE
 } from "../shared/constants";
 import { readJSON, writeJSON } from "../shared/storage";
@@ -34,6 +35,16 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
   let barPos: Pos | null = null;
   let winPos: Pos | null = null;
 
+  // панель скрыта до включения JS, поэтому константы можно отдать в css
+  // переменными без фолбэков: px-дублей в css быть не должно
+  const style = shell.style;
+  style.setProperty("--bar-w", BAR_W + "px");
+  style.setProperty("--bar-h", BAR_H + "px");
+  style.setProperty("--open-w", OPEN_W + "px");
+  style.setProperty("--open-h", OPEN_H + "px");
+  style.setProperty("--panel-margin", PANEL_MARGIN + "px");
+  style.setProperty("--panel-radius", PANEL_RADIUS + "px");
+
   function isMobile(): boolean {
     return window.matchMedia(MOBILE_QUERY).matches;
   }
@@ -54,8 +65,8 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
 
   function openSize(): Size {
     return {
-      w: isMobile() ? viewSize().w : Math.min(OPEN_W, viewSize().w - 32),
-      h: isMobile() ? viewSize().h : Math.min(OPEN_H, viewSize().h - 32)
+      w: isMobile() ? viewSize().w : Math.min(OPEN_W, viewSize().w - PANEL_MARGIN * 2),
+      h: isMobile() ? viewSize().h : Math.min(OPEN_H, viewSize().h - PANEL_MARGIN * 2)
     };
   }
 
@@ -208,9 +219,9 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
   });
 
   // непрерывный вертикальный свайп мобильной ветки: панель следует за
-  // пальцем между геометрией бара и окна (промежуточная поза при
+  // следование за пальцем между геометрией бара и окна (промежуточная поза при
   // удержании); px -- смещение к цели, возвращает прогресс 0..1.
-  // Размеры состояний -- те же задубленные, что в placeHome/expandPlace
+  // Размеры состояний -- те же, что считают placeHome/expandPlace
   function swipeFollow(px: number, toOpen: boolean): number {
     if (!isMobile()) return 0;
     const size = viewSize();
@@ -230,8 +241,8 @@ export function createPosition(shell: HTMLElement, grip: HTMLElement, windowGrip
     shell.style.bottom = mix(fromBottom, toBottom) + "px";
     shell.style.width = mix(fromWidth, toWidth) + "px";
     shell.style.height = mix(bar.h, size.h) + "px";
-    // бар скруглен на 16px, мобильное окно стоит в ноль
-    shell.style.borderRadius = Math.round(16 * (toOpen ? 1 - f : f)) + "px";
+    // бар скруглен на PANEL_RADIUS, мобильное окно стоит в ноль
+    shell.style.borderRadius = Math.round(PANEL_RADIUS * (toOpen ? 1 - f : f)) + "px";
     return f;
   }
 

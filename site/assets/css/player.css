@@ -1,18 +1,17 @@
 /* Плавающая панель плеера -- каркас: один элемент, который сжимается
    в компактный бар у нижнего края (по умолчанию справа) и разворачивается
    в окно; бар можно перетащить за грип. Слои бара -- player-bar.css,
-   слои окна -- player-window.css */
+   слои окна -- player-window.css. Геометрия приходит css-переменными
+   из src/player/position.ts, константы -- src/shared/constants.ts */
 
 .player {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: var(--panel-margin);
+  bottom: var(--panel-margin);
   z-index: 60;
-  width: min(400px, calc(100% - 32px));
-
-  /* дубль: player.css/player-bar.css/src/player/position.ts -- менять синхронно */
-  height: 72px;
-  border-radius: 16px;
+  width: min(var(--bar-w), calc(100% - var(--panel-margin) * 2));
+  height: var(--bar-h);
+  border-radius: var(--panel-radius);
   background: var(--night);
   color: var(--on-night);
   box-shadow: var(--shadow-panel);
@@ -52,9 +51,9 @@
 /* большое окно: позицию (left/top) задает JS, чтобы морф шел от бара */
 
 .player.open {
-  width: min(460px, calc(100% - 32px));
-  height: min(640px, calc(100vh - 32px));
-  height: min(640px, calc(100dvh - 32px));
+  width: min(var(--open-w), calc(100% - var(--panel-margin) * 2));
+  height: min(var(--open-h), calc(100vh - var(--panel-margin) * 2));
+  height: min(var(--open-h), calc(100dvh - var(--panel-margin) * 2));
   border-radius: 24px;
 }
 
@@ -105,7 +104,7 @@
 .player-toast {
   position: absolute;
   left: 50%;
-  bottom: 84px;
+  bottom: calc(var(--bar-h) + 12px);
   z-index: 5;
   transform: translateX(-50%) translateY(4px);
   padding: 6px 14px;
@@ -128,19 +127,18 @@
   bottom: 116px;
 }
 
-/* мобильная ветка плеера: задублено с src/player/position.ts и src/shared/constants.ts */
+/* мобильная ветка плеера: класс ставит src/player/shell.ts по строке
+   MOBILE_QUERY из src/shared/constants.ts */
 
-@media (width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px) {
-  .player {
-    width: calc(100% - 32px);
-  }
+.player.is-mobile {
+  width: calc(100% - var(--panel-margin) * 2);
+}
 
-  .player.open {
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    border-radius: 0;
-  }
+.player.is-mobile.open {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
 }
 
 /* фулскрин-окно на телефоне -- модалка: документ не листается,

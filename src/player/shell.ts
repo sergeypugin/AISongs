@@ -86,8 +86,14 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
     expandBtns, lyricsBtns, prevEl, nextEl
   } = e;
   const shell = ctx.shell;
-  // мобильная ветка плеера: условие задублено с CSS и src/shared/constants.ts
+  // мобильная ветка плеера: условие -- строка MOBILE_QUERY из
+  // src/shared/constants.ts, css переключается классом is-mobile на панели
   const mobile = window.matchMedia(MOBILE_QUERY);
+  const syncMobile = function (): void {
+    shell.classList.toggle("is-mobile", mobile.matches);
+  };
+  syncMobile();
+  mobile.addEventListener("change", syncMobile);
   let lastFocus: HTMLElement | null = null; // куда вернуть фокус при сворачивании модалки
   let toastTimer: number | null = null;
   let clickGuard: number | null = null;

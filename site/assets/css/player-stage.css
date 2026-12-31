@@ -21,8 +21,8 @@
 
 .player-cover-box {
   position: relative;
-  width: 224px;
-  height: 224px;
+  width: var(--cover-size);
+  height: var(--cover-size);
   flex: none;
   align-items: center;
   justify-content: center;
@@ -37,8 +37,8 @@
 }
 
 .player-cover {
-  width: 224px;
-  height: 224px;
+  width: var(--cover-size);
+  height: var(--cover-size);
   object-fit: cover;
   border-radius: 16px;
   box-shadow: var(--shadow-cover);
@@ -57,8 +57,8 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 224px;
-  height: 224px;
+  width: var(--cover-size);
+  height: var(--cover-size);
   object-fit: cover;
   border-radius: 16px;
   box-shadow: var(--shadow-cover);
@@ -95,11 +95,9 @@
   mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 48px, var(--mask-solid) calc(100% - 48px), transparent 100%);
 }
 
-@media (width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px) {
-  .player-stage > .player-lyrics.on {
-    font-size: 24px;
-    padding: 6px 4px 16px;
-  }
+.player.is-mobile .player-stage > .player-lyrics.on {
+  font-size: 24px;
+  padding: 6px 4px 16px;
 }
 
 .player-lyrics::-webkit-scrollbar {

@@ -1,6 +1,7 @@
-// Единственный источник констант плеера в JS. CSS пока дублирует брейкпоинт
-// и размеры (до волны 3, где появится генерация css из констант) --
-// править синхронно с player.css, player-window.css, player-stage.css
+// Единственный источник констант плеера. В css значения попадают через
+// переменные: геометрию панели выставляет src/player/position.ts, размер
+// обложки -- src/player/cover.ts, мобильную ветку css включает класс
+// is-mobile, который ставит src/player/shell.ts по MOBILE_QUERY
 export const MOBILE_QUERY =
   "(width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px)";
 
@@ -10,6 +11,7 @@ export const BAR_H = 72;
 export const OPEN_W = 460;
 export const OPEN_H = 640;
 export const PANEL_MARGIN = 16;
+export const PANEL_RADIUS = 16;
 
 // вертикальный свайп панели: порог старта, доля для коммита,
 // отпускание горизонтальной оси и её доминирование

@@ -27,6 +27,8 @@ export function createCover(box: HTMLElement, img: HTMLImageElement, options: {
   ghost.draggable = false;
   box.appendChild(ghost);
   img.draggable = false;
+  // размер обложки в css приходит переменной из src/shared/constants.ts
+  box.style.setProperty("--cover-size", COVER_SIZE + "px");
 
   let mode: "idle" | "drag" | "settle" = "idle"; // idle | drag | settle
   let dir = 0;

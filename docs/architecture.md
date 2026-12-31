@@ -46,7 +46,7 @@ flowchart TD
 ### src/shared
 
 - [types.ts](../src/shared/types.ts) -- контракты данных: Song, SyncLine и типы опций модулей. Поля Song совпадают с тем, что собирает [site/_data/songs.js](../site/_data/songs.js)
-- [constants.ts](../src/shared/constants.ts) -- единственный источник констант в JS: размеры панели (бар 400/72, окно 460/640), строка `MOBILE_QUERY`, пороги свайпов, ключи localStorage, имена событий. CSS дублирует часть значений -- менять синхронно
+- [constants.ts](../src/shared/constants.ts) -- единственный источник констант в JS: размеры панели (бар 400/72, окно 460/640), строка `MOBILE_QUERY`, пороги свайпов, ключи localStorage, имена событий. В css значения уходят переменными -- геометрию выставляет [position.ts](../src/player/position.ts), размер обложки [cover.ts](../src/player/cover.ts); мобильная ветка css включается классом is-mobile от [shell.ts](../src/player/shell.ts)
 - [dom.ts](../src/shared/dom.ts) -- `requireEl`/`requireAll`: fail-fast поиск обязательных элементов разметки. Клиентский код договорились делать fail-fast: битая разметка падает громко при инициализации, а не тихо глючит. Опциональные места ищутся обычным querySelector и обрабатывают null
 - [storage.ts](../src/shared/storage.ts) -- обёртки localStorage/sessionStorage: в приватном режиме браузер бросает исключение на setItem/getItem, обёртки молча работают без запоминания
 - [format.ts](../src/shared/format.ts) -- форматирование времени
@@ -98,7 +98,8 @@ CI -- [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml), две 
 - классы состояний: on/open/dragging/paused/player-lock/show/active -- переключает TS, стилизует css в [site/assets/css/](../site/assets/css/)
 - данные: `{{ songs.all | tojson | safe }}` в `script#songs-data`; структура Song в [types.ts](../src/shared/types.ts) повторяет вывод [site/_data/songs.js](../site/_data/songs.js). Битые данные роняют сборку, поэтому клиент вправе не защищаться от пустого sync
 - события: `song-audio-start`/`song-audio-stop` на document, имена -- в [constants.ts](../src/shared/constants.ts), источник -- [core.ts](../src/player/core.ts), слушатель -- [ribbon.ts](../src/ui/ribbon.ts)
-- константы: размеры панели и `MOBILE_QUERY` собраны в [constants.ts](../src/shared/constants.ts), css дублирует -- менять синхронно (комментарии-якоря в css ищите по слову «дубль»)
+- константы: размеры панели и обложки собраны в [constants.ts](../src/shared/constants.ts); в css они попадают переменными -- геометрию панели выставляет [position.ts](../src/player/position.ts), размер обложки [cover.ts](../src/player/cover.ts), мобильная ветка css включается классом is-mobile, который ставит [shell.ts](../src/player/shell.ts) по строке `MOBILE_QUERY`. Заводить px-дубли констант в css нельзя
+- состояния плеера: класс is-mobile на панели переключает мобильную ветку в player.css, player-window.css и player-stage.css -- media query в css не дублируется
 
 ## Типы
 

@@ -78,8 +78,8 @@
 - по умолчанию панель справа снизу, drag за грип, сохранение в localStorage как `{x, b}`, старый формат `{x, y}` игнорируется, на мобильных всегда дефолт
 - при drag класс .dragging отключает переходы
 - окно таскается за верхнюю хваталку отдельно от бара (ключ player-pos-open); после перетаскивания окна бар при сворачивании наследует его позицию
-- размеры состояний для JS собраны в [src/shared/constants.ts](src/shared/constants.ts) (400/72 бар, 460/640 окно), CSS дублирует значения -- менять синхронно
-- мобильная ветка плеера (фулскрин и без drag) -- ширина до 560px, а на таче также до 640px по ширине или до 560px по высоте: строка `MOBILE_QUERY` собрана в [src/shared/constants.ts](src/shared/constants.ts), CSS дублирует media query
+- размеры состояний для JS собраны в [src/shared/constants.ts](src/shared/constants.ts) (400/72 бар, 460/640 окно); в css они приходят переменными, которые выставляют [src/player/position.ts](src/player/position.ts) (--bar-w/--bar-h/--open-w/--open-h/--panel-margin/--panel-radius) и [src/player/cover.ts](src/player/cover.ts) (--cover-size) -- заводить px-дубли констант в css нельзя
+- мобильная ветка плеера (фулскрин и без drag) -- ширина до 560px, а на таче также до 640px по ширине или до 560px по высоте: строка `MOBILE_QUERY` собрана в [src/shared/constants.ts](src/shared/constants.ts), в css ветка включается классом is-mobile на панели, который ставит [src/player/shell.ts](src/player/shell.ts) -- media query в css не дублируется
 - при открытом окне на мобильной ветке html получает класс player-lock (документ залочен, снимают expand/collapse/finish), окно -- диалог: aria-modal плюс inert на фоне от syncScrollLock
 - жесты мобильной ветки -- только вертикальные свайпы: вниз по обложке или шапке -- свернуть, вверх по бару -- развернуть; у .player-top, .player-minibar и .player-cover-box touch-action: none, иначе pointercancel убивает жест
 - ширина бара -- проценты и viewSize() из clientWidth, не 100vw/innerWidth: иначе панель наползает на полосу прокрутки и вылезает за контентную колонку
