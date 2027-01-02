@@ -10,7 +10,10 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true
+    "noImplicitOverride": true,
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src", "site/_data/songs.js"]
 }

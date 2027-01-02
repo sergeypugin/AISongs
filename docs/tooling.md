@@ -13,14 +13,14 @@
 
 | Инструмент | Что делает | Какие ошибки ловит | Конфиг |
 |---|---|---|---|
-| esbuild | компилирует TS в JS и склеивает бандлы | синтаксические ошибки, битые пути импорта | прямо в коде: [build/esbuild.mjs](../build/esbuild.mjs) |
+| esbuild | компилирует TS в JS и склеивает бандлы | синтаксические ошибки, битые пути импорта | прямо в коде: [build/esbuild.ts](../build/esbuild.ts) |
 | tsc --noEmit | проверка типов, файлов не пишет | несовпадение типов, неверные аргументы, опечатки в полях | [tsconfig.json](../tsconfig.json) |
 | oxlint | быстрые правила качества кода | подозрительные паттерны, неиспользуемые переменные | [.oxlintrc.json](../.oxlintrc.json) |
 | stylelint | проверяет css | цвета мимо tokens.css, запрещённые rgb/hsl | [stylelint.config.mjs](../stylelint.config.mjs) |
 | rumdl | проверяет markdown | битые относительные ссылки, рассинхрон toc | [.rumdl.toml](../.rumdl.toml) |
 | eleventy | рендерит html и копирует ассеты | битые данные песен: meta.json, sync.json | [eleventy.config.js](../eleventy.config.js) |
 
-Сфера действия типов -- только [src/](../src/): `include: ["src"]` в [tsconfig.json](../tsconfig.json). Сборочные скрипты ([build/esbuild.mjs](../build/esbuild.mjs), [eleventy.config.js](../eleventy.config.js)) -- обычный JS: типы для них не проверяются, oxlint даёт им node-env.
+Сфера действия типов -- src/ плюс data-файл [site/_data/songs.js](../site/_data/songs.js): `include: ["src", "site/_data/songs.js"]` в [tsconfig.json](../tsconfig.json), для js включён checkJs. songs.js типизирован JSDoc-ом (Eleventy 3 грузит глобальные data-файлы только из json/mjs/cjs/js, .ts не подхватывает); типы Song/SyncLine переиспользуются из src/shared/types.ts. Сборочный конфиг [eleventy.config.js](../eleventy.config.js) -- обычный JS: типы для него не проверяются, oxlint даёт ему node-env. [build/esbuild.ts](../build/esbuild.ts) -- TypeScript: Node 26 исполняет .ts нативно (type stripping), без отдельного конфига
 
 ## Что надо знать заранее
 
@@ -40,8 +40,8 @@
 ## Потоки dev, build, lint и CI
 
 ```bash
-npm run dev     # concurrently -k: node build/esbuild.mjs --watch + eleventy --serve
-npm run build   # eleventy && node build/esbuild.mjs
+npm run dev     # concurrently -k: node build/esbuild.ts --watch + eleventy --serve
+npm run build   # eleventy && node build/esbuild.ts
 npm run lint    # oxlint && tsc --noEmit, затем stylelint, затем rumdl
 ```
 

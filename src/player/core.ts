@@ -78,7 +78,7 @@ export function createCore(ctx: PlayerContext): void {
   let currentSrc: string | null = null;
   let startAt = 0;
   let paused = false;
-  let progressTimer: number | null = null;
+  let progressTimer: ReturnType<typeof setInterval> | null = null;
   let repeatMode: RepeatMode = "off";
   let shuffleOn = false;
   let history: string[] = [];

@@ -8,7 +8,7 @@
   - [src/shared](#srcshared)
   - [src/player](#srcplayer)
 - [Сборка и dev-цикл](#сборка-и-dev-цикл)
-  - [build/esbuild.mjs](#buildesbuildmjs)
+  - [build/esbuild.ts](#buildesbuildts)
   - [Скрипты package.json](#скрипты-packagejson)
 - [Контракты](#контракты)
 - [Типы](#типы)
@@ -39,7 +39,7 @@ flowchart TD
     subgraph UI["src/ui -- бандл ui.js"]
         UIINDEX["index.ts"] --> UIMODS["ribbon, text-toggle, top"]
     end
-    ESBUILD["build/esbuild.mjs"] --> PLAYER["dist/assets/js/player.js"]
+    ESBUILD["build/esbuild.ts"] --> PLAYER["dist/assets/js/player.js"]
     ESBUILD --> UIBUNDLE["dist/assets/js/ui.js"]
     PLAYER -.-> SRC
     UIBUNDLE -.-> UI
@@ -72,9 +72,9 @@ flowchart TD
 
 ## Сборка и dev-цикл
 
-### build/esbuild.mjs
+### build/esbuild.ts
 
-[build/esbuild.mjs](../build/esbuild.mjs) -- скрипт сборки. Две точки входа (`src/player/index.ts` и `src/ui/index.ts`), bundle: true, format esm, target es2018 (синтаксис новее es2018 опускается до него; полифилы API он не добавляет; заниженный от es2020 target -- для старых ТВ-браузеров, у которых свежий синтаксис вроде ?./?? валит весь бандл на парсинге). На проде бандлы минифицируются без карт кода, в watch-режиме -- читабельный код с inline sourcemap: sourcemap -- это карта соответствия между собранным кодом и исходниками (файл или блок в конце бандла); DevTools по ней показывает в отладчике исходный TS с настоящими номерами строк, а не сжатый JS.
+[build/esbuild.ts](../build/esbuild.ts) -- скрипт сборки. Две точки входа (`src/player/index.ts` и `src/ui/index.ts`), bundle: true, format esm, target es2018 (синтаксис новее es2018 опускается до него; полифилы API он не добавляет; заниженный от es2020 target -- для старых ТВ-браузеров, у которых свежий синтаксис вроде ?./?? валит весь бандл на парсинге). На проде бандлы минифицируются без карт кода, в watch-режиме -- читабельный код с inline sourcemap: sourcemap -- это карта соответствия между собранным кодом и исходниками (файл или блок в конце бандла); DevTools по ней показывает в отладчике исходный TS с настоящими номерами строк, а не сжатый JS.
 
 Бандл -- один выходной JS-файл, склеенный из всех модулей, которые импортирует точка входа. esbuild рекурсивно разворачивает импорты на этапе сборки, сортирует модули и вставляет их код в один файл; чтобы у модулей остались приватные переменные, каждый модуль заворачивается в замыкание. Наружу бандл -- обычный ES-модуль, который шаблон подключает тегом `<script type="module">`. В рантайме браузер никаких импортов внутри бандла не разрешает -- это уже готовый линейный код.
 
@@ -111,4 +111,4 @@ CI -- [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml), две 
 ## Типы
 
 - в `src/` разрешён только типобезопасный код: `strict`, `isolatedModules` (ловит паттерны, которые esbuild не умеет, -- const enum и реэкспорт типов без `export type`)
-- build-скрипты ([build/esbuild.mjs](../build/esbuild.mjs), [eleventy.config.js](../eleventy.config.js)) -- обычный JS с node-env в oxlint: полного типоза для сборочных скриптов не заводим
+- build-скрипты: [build/esbuild.ts](../build/esbuild.ts) -- TypeScript (Node 26 исполняет .ts нативно); [eleventy.config.js](../eleventy.config.js) -- обычный JS с node-env в oxlint. Каталог песен [site/_data/songs.js](../site/_data/songs.js) типизирован JSDoc-ом и проверяется tsc (Eleventy data-каталог не грузит .ts), для eleventy.config.js полного типоза не заводим

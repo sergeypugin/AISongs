@@ -40,7 +40,7 @@ export function createCover(box: HTMLElement, img: HTMLImageElement, options: {
   let neighbor: Song | null = null;
   let neighborCover = "";
   let pending: string | null = null;
-  let timer = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let vertical = false;
 
   function clearMotion(): void {
@@ -93,7 +93,7 @@ export function createCover(box: HTMLElement, img: HTMLImageElement, options: {
     ghost.style.opacity = "0";
     img.src = src;
     timer = setTimeout(function () {
-      timer = 0;
+      timer = undefined;
       hideGhost();
       ghost.style.transition = "";
       ghost.style.opacity = "";
@@ -180,7 +180,7 @@ export function createCover(box: HTMLElement, img: HTMLImageElement, options: {
       img.style.transform = "translateX(" + (dir > 0 ? -COVER_SIZE : COVER_SIZE) + "px)";
       ghost.style.transform = "translateX(0px)";
       timer = setTimeout(function () {
-        timer = 0;
+        timer = undefined;
         clearMotion();
         // призрак стоит точно на месте соседа: подмена src не видна
         img.src = pending || neighborCover;
@@ -195,7 +195,7 @@ export function createCover(box: HTMLElement, img: HTMLImageElement, options: {
       img.style.transform = "translateX(0px)";
       ghost.style.transform = "translateX(" + offsetFor(dir) + "px)";
       timer = setTimeout(function () {
-        timer = 0;
+        timer = undefined;
         clearMotion();
         hideGhost();
         mode = "idle";

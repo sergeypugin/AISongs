@@ -100,8 +100,8 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
   // старые ТВ-браузеры не умеют; на тачах жест не нужен
   const hoverMedia = window.matchMedia("(hover: hover)");
   let lastFocus: HTMLElement | null = null; // куда вернуть фокус при сворачивании модалки
-  let toastTimer: number | null = null;
-  let clickGuard: number | null = null;
+  let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  let clickGuard: ReturnType<typeof setTimeout> | null = null;
 
   // мягкая смена текста и вкладок: короткий въезд вместо мгновенной подмены
   function swapIn(el: HTMLElement, rise?: number): void {
