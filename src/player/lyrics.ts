@@ -13,6 +13,7 @@ export function createLyrics(lyricsEl: HTMLElement, shell: HTMLElement, getAudio
   render(song: Song): void;
   update(): void;
   seek(time: number): void;
+  reveal(): void;
 } {
   let activeLine: HTMLElement | null = null;
   // после программной перемотки audio.currentTime доезжает не сразу:
@@ -79,6 +80,13 @@ export function createLyrics(lyricsEl: HTMLElement, shell: HTMLElement, getAudio
     update();
   }
 
+  // показ вкладки с текстом: строка могла стать активной, пока вкладка была
+  // скрыта (scrollIntoView по display:none не работает) -- центрируем принудительно
+  function reveal(): void {
+    update();
+    if (activeLine) highlight(activeLine, true);
+  }
+
   // Клик по строке текста -- перемотка; состояние паузы не меняется
   lyricsEl.addEventListener("click", function (event) {
     if (!(event.target instanceof Element)) return;
@@ -95,5 +103,5 @@ export function createLyrics(lyricsEl: HTMLElement, shell: HTMLElement, getAudio
     if (onSeek) onSeek();
   });
 
-  return { render: render, update: update, seek: seek };
+  return { render: render, update: update, seek: seek, reveal: reveal };
 }
