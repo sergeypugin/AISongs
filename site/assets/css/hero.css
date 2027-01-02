@@ -1,0 +1,118 @@
+/* hero страницы 404 и шапки страниц (главная, examples): у них общие
+   .hero-actions и рамка. Шапка -- фото-полоса от края до края (main без
+   container -- скроллбар не даёт overflow), текст и кнопки -- в рамке
+   поверх фото: рамка даёт фон, на котором текст читается на любом кропе.
+   Полоса подрастает под рамку: картинка абсолютом, воздух -- паддингами */
+
+.hero {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--camel-soft);
+  border-radius: 20px;
+  background: var(--bg);
+  padding: 40px 32px;
+  margin-top: 24px;
+}
+
+.hero-text {
+  flex: 1 1 300px;
+}
+
+.hero-text .lead {
+  color: var(--brown);
+  font-size: 17px;
+  margin: 0 0 24px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: -14px 0 0 -14px;
+}
+
+.hero-actions > * {
+  margin: 14px 0 0 14px;
+}
+
+@media (max-width: 720px) {
+  .hero {
+    flex-direction: column;
+    padding: 32px 20px;
+  }
+}
+
+/* страница 404: без карточной рамки -- границы страницы дают хедер и футер */
+
+.error-page {
+  max-width: 720px;
+  border: none;
+  border-radius: 0;
+  padding: 72px 0;
+}
+
+.page-hero {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 44px 16px;
+}
+
+.page-hero-img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.page-hero-frame {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  background: var(--bg);
+  border: 1px solid var(--camel-soft);
+  border-radius: 20px;
+  box-shadow: var(--shadow-hero);
+  padding: 24px 32px;
+  text-align: center;
+}
+
+.page-hero-frame h1 {
+  margin-bottom: 16px;
+}
+
+.page-hero-frame .section-note {
+  margin: 0 auto;
+  max-width: 560px;
+}
+
+/* кнопки в hero-actions несут левые маргины 14px (база нужна странице 404):
+   в центрированной колонке последний без правого маргина и ряд съезжает
+   вправо на 7px -- компенсируем паддингом */
+
+.page-hero-frame .hero-actions {
+  justify-content: center;
+  margin: 10px 0 0;
+  padding-right: 14px;
+}
+
+@media (max-width: 640px) {
+  .page-hero {
+    padding: 32px 16px;
+  }
+
+  .page-hero-frame {
+    padding: 20px 16px;
+  }
+}
+
+/* воздух между фото-шапкой и следующим блоком: паддинг полосы не считаешь
+   глазами -- зазор читается как отдельный отступ секции */
+
+.page-hero + .container {
+  margin-top: 20px;
+}

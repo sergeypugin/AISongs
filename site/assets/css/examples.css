@@ -1,0 +1,173 @@
+/* страница примеров */
+
+.examples-filters {
+  display: flex;
+  flex-wrap: wrap;
+
+  /* воздух после баннера и трюк с отрицательными маргинами вместо flex-gap:
+     старый Chromium на ТВ */
+  margin: 28px 0 24px -6px;
+}
+
+.filter-chip {
+  margin: 6px 0 0 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--camel-soft);
+  background: var(--card);
+  color: var(--brown);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out;
+}
+
+.filter-chip:hover {
+  border-color: var(--gold-deep);
+}
+
+.filter-chip.is-active {
+  background: var(--rose-deep);
+  border-color: var(--rose-deep);
+  color: var(--on-rose);
+}
+
+.examples-list {
+  display: grid;
+
+  /* min-ширина трека 0: min-content карточки распирает .lyrics (pre-line),
+     без этого грид вылезает за контейнер на пару px */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.example-card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.example-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.example-card-head > * + * {
+  margin-left: 20px;
+}
+
+/* текстовый блок растягивается между обложкой и play-кнопкой, иначе space-between центрирует его */
+
+.example-card-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+/* обложка карточки: квадрат; без файла -- дефолтная обложка с нотой
+   (site/assets/img/default-cover.svg, фон -- тот же rose-deep) */
+
+.example-cover {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--camel-soft);
+}
+
+.example-card-head .play {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.example-card h2 {
+  margin-bottom: 4px;
+}
+
+.example-who {
+  margin: 0;
+  color: var(--brown);
+}
+
+.lyrics-details {
+  margin-top: 18px;
+  border-top: 1px solid var(--camel-soft);
+  padding-top: 14px;
+  position: relative;
+}
+
+.lyrics-details summary {
+  color: var(--rose-deep);
+  font-weight: 700;
+  cursor: pointer;
+  width: fit-content;
+}
+
+/* текст как в чате-примере: розовая плашка с гранью слева */
+
+.lyrics {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--pink-deep);
+  border-left: 3px solid var(--rose-deep);
+  border-radius: 6px;
+  color: var(--ink);
+  font-style: italic;
+  font-size: 14px;
+  white-space: pre-line;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  position: absolute;
+  top: 10px;
+  right: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--camel-soft);
+  background: var(--card);
+  color: var(--brown);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 180ms ease-out, background 180ms ease-out, color 180ms ease-out;
+}
+
+/* текст во flex не элемент: трюк > * + * его не достаёт, зазор -- на svg */
+
+.copy-btn svg:first-child {
+  margin-right: 6px;
+}
+
+.copy-btn:hover {
+  background: var(--tan);
+  border-color: var(--camel);
+}
+
+.copy-btn.copied {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.examples-back {
+  margin-top: 24px;
+}
+
+@media (max-width: 640px) {
+  .examples-filters {
+    margin: 20px 0 18px -6px;
+  }
+
+  .example-card {
+    padding: 16px;
+  }
+
+  .example-card-head {
+    align-items: flex-start;
+  }
+}

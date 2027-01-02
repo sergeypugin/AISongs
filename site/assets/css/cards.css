@@ -1,0 +1,235 @@
+/* карточка демо */
+
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 16px;
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* лента демо: сдвиг трека transform-ом -- промежуточных позиций нет, частичные
+   карточки не показываются никогда (нативный скролл со снапом их показывал
+   при жесте и во время анимации); прокрутка -- стрелки, точки, свайп/колесо.
+   Паддинг с отрицательными маргинами -- воздух для hover-подъёма карточки,
+   иначе overflow hidden срезает верх и тень */
+
+.ribbon {
+  overflow: hidden;
+  padding: 14px 0 22px;
+  margin: -14px 0 -22px;
+}
+
+.ribbon-track {
+  display: flex;
+  transition: transform 320ms ease-out;
+
+  /* вертикальный скролл страницы остаётся браузеру, горизонтальный жест -- ленте */
+  touch-action: pan-y;
+}
+
+.ribbon-track.dragging {
+  transition: none;
+  user-select: none;
+}
+
+.ribbon-track > * + * {
+  margin-left: 12px;
+}
+
+.ribbon .card {
+  flex: 0 0 calc((100% - 24px) / 3);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.ribbon-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.ribbon-nav > * + * {
+  margin-left: 16px;
+}
+
+.ribbon-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--camel-soft);
+  background: var(--card);
+  color: var(--brown);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 180ms ease-out, color 180ms ease-out;
+}
+
+.ribbon-arrow:hover {
+  border-color: var(--gold-deep);
+  color: var(--gold-deep);
+}
+
+.ribbon-dots {
+  display: flex;
+}
+
+.ribbon-dots > * + * {
+  margin-left: 4px;
+}
+
+.ribbon-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+
+.ribbon-dot::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  bottom: 9px;
+  left: 9px;
+  border-radius: 50%;
+  background: var(--camel-soft);
+  transition: background 180ms ease-out, transform 180ms ease-out;
+}
+
+.ribbon-dot.active::before {
+  background: var(--gold-deep);
+  transform: scale(1.15);
+}
+
+@media (max-width: 720px) {
+  .ribbon .card {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+
+  .ribbon-nav > * + * {
+    margin-left: 10px;
+  }
+
+  .ribbon-dots > * + * {
+    margin-left: 2px;
+  }
+
+  .ribbon-dot {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ribbon-dot::before {
+    top: 6px;
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+  }
+}
+
+/* play-кнопка (карточки и страница примеров) */
+
+.play {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--rose-deep);
+  color: var(--on-rose);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow-play);
+}
+
+.play.playing svg {
+  visibility: hidden;
+}
+
+.play.playing::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: auto;
+  width: 12px;
+  height: 12px;
+  background: var(--on-rose);
+  border-radius: 2px;
+}
+
+.card .who {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+/* повод в одну строку: переносы делают карточки разной высоты, и play прыгает */
+
+.card-song .who {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.muted {
+  color: var(--brown);
+  font-size: 13px;
+}
+
+/* карточка-строка в ленте на главной */
+
+.card-song {
+  display: flex;
+  align-items: center;
+}
+
+.card-song > * + * {
+  margin-left: 12px;
+}
+
+.card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-song .play {
+  margin-bottom: 0;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .card-song .play {
+    width: 36px;
+    height: 36px;
+  }
+}

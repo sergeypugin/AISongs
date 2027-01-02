@@ -1,0 +1,90 @@
+/* как заказать: раскладка шагов и чата */
+
+.order-demo {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin: -32px 0 0 -32px;
+}
+
+.order-demo > * {
+  margin: 32px 0 0 32px;
+}
+
+.order-side {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+}
+
+.order-side > * + * {
+  margin-top: 14px;
+}
+
+.order-note {
+  font-size: 14px;
+  color: var(--brown);
+  margin: 0;
+}
+
+.order-side > .steps + .order-note {
+  margin-top: 32px;
+}
+
+/* шаги заказа */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  counter-reset: step;
+}
+
+.steps > * + * {
+  margin-top: 12px;
+}
+
+/* колонка 1 x 4: без пустоты под плитками рядом с высоким чатом */
+
+.step {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+/* номер в одну линию с заголовком: длинный заголовок переносится
+   внутри оставшейся ширины, номер остается на первой строке */
+
+.step-head {
+  display: flex;
+  align-items: center;
+}
+
+.step .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--rose-deep);
+  color: var(--on-rose);
+  box-shadow: var(--shadow-play);
+  font-family: var(--font-head);
+  font-weight: 700;
+
+  /* наследуется line-height 1.6 от body: глиф уезжает вверх кружка */
+  line-height: 1;
+  margin: 0 10px 0 0;
+  flex-shrink: 0;
+}
+
+.step-head h3 {
+  margin: 0;
+}
+
+.step p {
+  font-size: 14px;
+  color: var(--brown);
+  margin: 6px 0 0;
+}
