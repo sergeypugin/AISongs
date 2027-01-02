@@ -119,7 +119,7 @@ function mp3Duration(filePath, label) {
       if (!(duration > 0)) fail("file too small for the declared bitrate");
       return Math.round(duration * 10) / 10;
     }
-    fail("VBR without Xing/Info tag -- перекодируйте файл или добавьте тег");
+    throw new Error(`Cannot compute duration of audio.mp3 in ${label}/: VBR without Xing/Info tag -- перекодируйте файл или добавьте тег`);
   } finally {
     fs.closeSync(fd);
   }
