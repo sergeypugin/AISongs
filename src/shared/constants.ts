@@ -3,14 +3,14 @@
 // обложки -- src/player/cover.ts, мобильную ветку css включает класс
 // is-mobile, который ставит src/player/shell.ts по MOBILE_QUERY
 export const MOBILE_QUERY =
-  "(width <= 560px), (pointer: coarse) and (width <= 640px), (pointer: coarse) and (height <= 560px)";
+  "(max-width: 560px), (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 560px)";
 
 // размеры панели на десктопе, px: бар и развернутое окно
 export const BAR_W = 400;
 export const BAR_H = 72;
 export const OPEN_W = 460;
 export const OPEN_H = 640;
-export const PANEL_MARGIN = 16;
+export const PANEL_MARGIN = 28;
 export const PANEL_RADIUS = 16;
 
 // вертикальный свайп панели: порог старта, доля для коммита,
@@ -27,7 +27,7 @@ export const COVER_THRESHOLD = 56;
 export const COVER_DURATION = 300;
 export const COVER_EASING = "cubic-bezier(.2, .7, .25, 1)";
 
-export const FALLBACK_COVER = "/assets/img/hero.webp";
+export const FALLBACK_COVER = "/assets/img/default-cover.svg";
 
 // ключи localStorage/sessionStorage
 export const STORE = {
