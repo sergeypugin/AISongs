@@ -20,7 +20,7 @@
     </div>
     <div class="player-stage">
       <div class="player-cover-box on" data-player-stage="about">
-        <img class="player-cover" data-player-cover src="/assets/img/hero.webp" alt="" width="224" height="224">
+        <img class="player-cover" data-player-cover src="/assets/img/default-cover.svg" alt="" width="224" height="224">
       </div>
       <div class="player-lyrics" data-player-lyrics data-player-stage="lyrics"></div>
       <ol class="player-queue" data-player-queue data-player-stage="queue"></ol>
@@ -80,6 +80,9 @@
       </button>
       <button class="player-hbtn" data-player-shuffle aria-label="Случайный порядок" data-on="false" aria-pressed="false" data-tip="Случайный порядок">
         {% icon "shuffle", 20 %}{% icon "shuffle-on", 20 %}
+      </button>
+      <button class="player-hbtn" data-player-hide aria-label="Закрыть плеер" data-tip="Закрыть">
+        {% icon "close", 20 %}
       </button>
     </div>
     <div class="player-mini-row">

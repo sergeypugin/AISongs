@@ -37,14 +37,17 @@ export interface PositionApi {
 }
 
 export interface QueueApi {
-  render(current: string | null): void;
-  update(current: string | null): void;
+  render(current: string | null, queueSrcs?: string[]): void;
+  update(current: string | null, queueSrcs?: string[]): void;
 }
 
 export interface LyricsApi {
   render(song: Song): void;
   update(): void;
   seek(time: number): void;
+  // скролл к активной строке без смены строки: при показе вкладки «Текст",
+  // иначе подсветка ждёт следующей строки и текст проматывается не туда
+  reveal(): void;
 }
 
 // DOM-ссылки, собранные в index.ts
@@ -408,9 +411,9 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
       if (turningOn && !wasOn) swapIn(el, 8);
     });
     if (next === "queue") {
-      queue.render(ctx.getCurrentSrc());
+      queue.render(ctx.getCurrentSrc(), ctx.getQueue());
     }
-    if (next === "lyrics") lyrics.update();
+    if (next === "lyrics") lyrics.reveal();
   }
 
   // режимы: повтор -- цикл off -> вся очередь -> текущий трек, шаффл --
@@ -485,6 +488,13 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
       return;
     }
 
+    // Скрыть из бара: убрать панель вместе со звуком (как Х в шапке окна)
+    const hide = event.target.closest("[data-player-hide]");
+    if (hide) {
+      ctx.finish();
+      return;
+    }
+
     // Свернуть: панель сжимается в бар, звук продолжается
     const min = event.target.closest("[data-player-min]");
     if (min) {
@@ -502,6 +512,9 @@ export function createShell(ctx: PlayerContext, e: ShellElements): void {
     if (!chip) return;
     event.preventDefault();
 
+    // очередь по контексту запуска: ближайший scope чипа (лента, examples
+    // с фильтром, чат) или весь каталог
+    ctx.setQueue(chip.closest("[data-queue-scope]")?.getAttribute("data-queue-scope") || undefined, chip.dataset.audio || "");
     ctx.play(chip.dataset.audio || "", Number.parseFloat(chip.dataset.start || "0") || 0, false, "about");
   });
 

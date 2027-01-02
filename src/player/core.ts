@@ -31,6 +31,8 @@ export interface PlayerContext {
   finish(): void;
   onToggle(): void;
   step(delta: number, auto?: boolean): void;
+  // состав очереди по контексту запуска: scope из data-queue-scope чипа
+  setQueue(scope: string | undefined, src: string): void;
   pickNeighbor(delta: number): Song | null;
   advance(delta: number, song: Song, auto?: boolean): void;
   seekFraction(fraction: number): void;
@@ -44,6 +46,8 @@ export interface PlayerContext {
   restoreLast(): void;
   getAudio(): HTMLAudioElement | null;
   getCurrentSrc(): string | null;
+  // текущий состав очереди (для отрисовки вкладки «Очередь»)
+  getQueue(): string[];
   shareSong(): Song | null;
 
   // окно и модальность -- заполняет createShell
@@ -81,6 +85,10 @@ export function createCore(ctx: PlayerContext): void {
   let seeked = false;
   let restored: { src: string; time: number } | null = null; // трек и позиция с прошлого визита
   let saveCounter = 0;
+  // очередь текущего контекста запуска (список audio-путей): клик по чипу
+  // на examples при активном фильтре ставит в очередь песни категории,
+  // из чата-примера -- одну песню; порядок и смена контекста -- setQueue
+  let queue: string[] = songs.map(function (song) { return song.audio; });
 
   // контракт для src/ui/ribbon.ts: события song-audio-start и song-audio-stop
   function emit(kind: "start" | "stop"): void {
@@ -221,6 +229,30 @@ export function createCore(ctx: PlayerContext): void {
     else pause();
   }
 
+  // очередь по контексту запуска: scope -- значение data-queue-scope чипа;
+  // видимые (не hidden) чипы того же scope задают состав и порядок очереди
+  // (фильтр examples прячет карточки целиком -- очередь следует фильтру;
+  // контракт: прятать карточки только через hidden/display:none);
+  // дедупликация обязательна: у фрагмента и полной версии один audio-файл,
+  // дубль в очереди зацикливает шаффл (do/while по равным элементам).
+  // Без scope -- весь каталог. Пустой список не ставим: он сломал бы step()
+  function setQueue(scope: string | undefined, src: string): void {
+    if (!scope) {
+      queue = songs.map(function (song) { return song.audio; });
+      return;
+    }
+    const inScope = Array.from(document.querySelectorAll<HTMLElement>('[data-queue-scope="' + scope + '"] [data-audio], [data-queue-scope="' + scope + '"][data-audio]'))
+      .filter(function (chip) { return !chip.hidden && chip.offsetParent !== null; })
+      .map(function (chip) { return chip.dataset.audio || ""; })
+      .filter(function (audioPath) { return audioPath && bySrc.has(audioPath); });
+    const next = inScope.includes(src) ? inScope : [src];
+    // смена контекста: история шаффла прошлого scope чужая для новой очереди,
+    // иначе shuffle-назад может вернуть песню вне очереди и Next замолчит
+    const changed = next.length !== queue.length || next.some(function (srcPath, i) { return srcPath !== queue[i]; });
+    if (changed) history = [];
+    queue = Array.from(new Set(next));
+  }
+
   function play(src: string, start: number, auto: boolean, nextTab?: string | null, force?: boolean, keepOnPlayError?: boolean, openPlayer?: boolean): void {
     const song = bySrc.get(src);
     if (!song) return;
@@ -272,7 +304,7 @@ export function createCore(ctx: PlayerContext): void {
         });
         return;
       }
-      const isLast = songs[songs.length - 1].audio === currentSrc;
+      const isLast = queue[queue.length - 1] === currentSrc;
       if (repeatMode === "all" || !isLast) {
         step(1, true);
         return;
@@ -313,29 +345,29 @@ export function createCore(ctx: PlayerContext): void {
     el.load();
   }
 
-  // сосед по очереди без побочных эффектов: с шаффлом вперед -- случайный,
-  // назад -- из истории, без шаффла -- по кругу; свайп по обложке
+  // сосед по текущей очереди без побочных эффектов: с шаффлом вперед --
+  // случайный, назад -- из истории, без шаффла -- по кругу; свайп по обложке
   // подглядывает соседа им же, чтобы подсмотренный и запущенный совпали
   function pickNeighbor(delta: number): Song | null {
     if (!currentSrc) return null;
-    const index = songs.findIndex(function (song) { return song.audio === currentSrc; });
+    const index = queue.indexOf(currentSrc);
     if (index === -1) return null;
-    if (shuffleOn && delta > 0 && songs.length > 1) {
-      let candidate: Song;
+    if (shuffleOn && delta > 0 && queue.length > 1) {
+      let candidate: string;
       do {
-        candidate = songs[Math.floor(Math.random() * songs.length)];
-      } while (candidate.audio === currentSrc);
-      return candidate;
+        candidate = queue[Math.floor(Math.random() * queue.length)];
+      } while (candidate === currentSrc);
+      return bySrc.get(candidate) || null;
     }
     if (shuffleOn && delta < 0 && history.length) {
-      return bySrc.get(history[history.length - 1]) || songs[(index - 1 + songs.length) % songs.length];
+      return bySrc.get(history[history.length - 1]) || bySrc.get(queue[(index - 1 + queue.length) % queue.length]) || null;
     }
-    return songs[(index + delta + songs.length) % songs.length];
+    return bySrc.get(queue[(index + delta + queue.length) % queue.length]) || null;
   }
 
   // запуск соседа с побочными эффектами истории шаффла
   function advance(delta: number, song: Song, auto?: boolean): void {
-    if (shuffleOn && delta > 0 && songs.length > 1) {
+    if (shuffleOn && delta > 0 && queue.length > 1) {
       if (!currentSrc) return;
       history.push(currentSrc);
       if (history.length > 50) history.shift();
@@ -393,6 +425,10 @@ export function createCore(ctx: PlayerContext): void {
     return currentSrc;
   }
 
+  function getQueue(): string[] {
+    return queue;
+  }
+
   function shareSong(): Song | null {
     // до первого плея после перезагрузки текущий трек -- restored
     return bySrc.get(currentSrc || "") ?? (restored ? bySrc.get(restored.src) ?? null : null);
@@ -410,6 +446,7 @@ export function createCore(ctx: PlayerContext): void {
   ctx.finish = finish;
   ctx.onToggle = onToggle;
   ctx.step = step;
+  ctx.setQueue = setQueue;
   ctx.pickNeighbor = pickNeighbor;
   ctx.advance = advance;
   ctx.seekFraction = seekFraction;
@@ -423,5 +460,6 @@ export function createCore(ctx: PlayerContext): void {
   ctx.restoreLast = restoreLast;
   ctx.getAudio = getAudio;
   ctx.getCurrentSrc = getCurrentSrc;
+  ctx.getQueue = getQueue;
   ctx.shareSong = shareSong;
 }

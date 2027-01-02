@@ -86,6 +86,7 @@ function main(): void {
     finish: notWired,
     onToggle: notWired,
     step: notWired,
+    setQueue: notWired,
     pickNeighbor: notWired,
     advance: notWired,
     seekFraction: notWired,
@@ -99,6 +100,7 @@ function main(): void {
     restoreLast: notWired,
     getAudio: notWired,
     getCurrentSrc: notWired,
+    getQueue: notWired,
     shareSong: notWired,
     expand: notWired,
     collapse: notWired,
@@ -205,7 +207,7 @@ function main(): void {
     const cover = song.cover || FALLBACK_COVER;
     coverView.set(cover);
     applyCoverColors(cover);
-    queue.update(ctx.getCurrentSrc());
+    queue.update(ctx.getCurrentSrc(), ctx.getQueue());
   };
   ctx.lyricsSeek = function (time) {
     lyrics.seek(time);

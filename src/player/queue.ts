@@ -9,13 +9,15 @@ export function createQueue(queueEl: HTMLElement, songs: Song[], options: {
   formatTime: (value: number) => string;
   onPick: (song: Song) => void;
 }): {
-  render(currentSrc: string | null): void;
-  update(currentSrc: string | null): void;
+  render(currentSrc: string | null, queueSrcs?: string[]): void;
+  update(currentSrc: string | null, queueSrcs?: string[]): void;
 } {
   let rendered = false;
   const fallbackCover = options.fallbackCover;
   const onPick = options.onPick;
   const formatTime = options.formatTime;
+  // состав очереди: по умолчанию весь каталог, после setQueue -- контекст запуска
+  let list: Song[] = songs;
 
   function eqIcon(): HTMLSpanElement {
     const eq = document.createElement("span");
@@ -25,10 +27,14 @@ export function createQueue(queueEl: HTMLElement, songs: Song[], options: {
   }
 
   // полная перерисовка: заодно переносит подсветку текущего трека
-  function render(currentSrc: string | null): void {
+  function render(currentSrc: string | null, queueSrcs?: string[]): void {
     rendered = true;
+    if (queueSrcs) {
+      const inQueue = new Set(queueSrcs);
+      list = songs.filter(function (song) { return inQueue.has(song.audio); });
+    }
     queueEl.textContent = "";
-    songs.forEach(function (song, index) {
+    list.forEach(function (song, index) {
       const li = document.createElement("li");
       li.className = "player-q-item" + (song.audio === currentSrc ? " current" : "");
 
@@ -76,11 +82,20 @@ export function createQueue(queueEl: HTMLElement, songs: Song[], options: {
   // точечная подсветка без пересборки списка: скролл и ленивые картинки
   // не сбрасываются при смене трека; эквалайзер переносится в миниатюру
   // нового текущего трека
-  function update(currentSrc: string | null): void {
+  function update(currentSrc: string | null, queueSrcs?: string[]): void {
     if (!rendered) return;
+    if (queueSrcs) {
+      const inQueue = new Set(queueSrcs);
+      const next = songs.filter(function (song) { return inQueue.has(song.audio); });
+      const changed = next.length !== list.length || next.some(function (song, i) { return song !== list[i]; });
+      if (changed) {
+        render(currentSrc, queueSrcs);
+        return;
+      }
+    }
     const items = queueEl.children;
     let eq: Element | null = queueEl.querySelector(".player-q-eq");
-    songs.forEach(function (song, index) {
+    list.forEach(function (song, index) {
       const li = items[index];
       if (!li) return;
       const thumb = li.querySelector(".player-q-thumb");
