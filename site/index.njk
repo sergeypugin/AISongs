@@ -2,6 +2,7 @@
 layout: base.njk
 title: Песня от души
 description: "Персональные песни-поздравления на заказ: текст по вашей истории, музыка и голос под повод. Примеры, цена и как заказать"
+mainClass: main-home
 ---
 <script type="application/ld+json">
 {
@@ -22,33 +23,39 @@ description: "Персональные песни-поздравления на 
 }
 </script>
 
-<section class="hero">
-  <div class="hero-text">
+<!-- шапка главной: фото-полоса от края до края (main без container -- скроллбар
+     не даёт overflow), текст и кнопки -- в рамке поверх фото: рамка даёт фон,
+     на котором текст читается на любом кропе -->
+<div class="page-hero">
+  <img class="page-hero-img" src="/assets/img/examples-hero.webp" alt="" width="1600" height="672">
+  <div class="page-hero-frame">
     <h1>{{ site.tagline }}</h1>
-    <p class="lead">Текст по вашей истории, музыка и голос под настроение и повод</p>
+    <p class="section-note">Текст по вашей истории, музыка и голос под настроение и повод</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="#contacts">Заказать песню</a>
-      <a class="btn-text" href="#demo">Послушать примеры</a>
+      <a class="btn btn-primary" href="#contacts">Заказать песню · {{ site.price }}</a>
+      <a class="btn btn-secondary" href="#demo">Послушать примеры</a>
     </div>
-    <p class="price-hint">Цена — {{ site.price }}</p>
   </div>
-  <div class="hero-photo">
-    <img src="/assets/img/hero.webp" alt="Подарок с золотой лентой" width="687" height="1031">
-  </div>
-</section>
+</div>
 
+<div class="container">
 <section class="section" id="demo">
   <h2>Примеры песен</h2>
   {%- if songs.all.length %}
-  <div class="ribbon" data-ribbon>
+  <div class="ribbon" data-ribbon data-queue-scope="ribbon">
     <div class="ribbon-track">
       {%- for song in songs.all %}
       <article class="card">
-        <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
-          {% icon "play", 18 %}
-        </button>
-        <div class="who">{{ song.who }}</div>
-        <div class="muted">фрагмент с {{ song.startLabel }}</div>
+        <div class="card-song">
+          <div class="card-info">
+            <div class="card-title">{{ song.title }}</div>
+            <div class="who">{{ song.who }}</div>
+            <div class="muted">фрагмент с {{ song.startLabel }}</div>
+          </div>
+          <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
+            {% icon "play", 18 %}
+          </button>
+        </div>
       </article>
       {%- endfor %}
     </div>
@@ -80,23 +87,31 @@ description: "Персональные песни-поздравления на 
     <div class="order-side">
       <div class="steps">
         <div class="step">
-          <span class="num">1</span>
-          <h3>Расскажете историю</h3>
+          <div class="step-head">
+            <span class="num">1</span>
+            <h3>Расскажете историю</h3>
+          </div>
           <p>Кому песня, повод, что пожелать — в свободной форме</p>
         </div>
         <div class="step">
-          <span class="num">2</span>
-          <h3>Согласуем текст</h3>
+          <div class="step-head">
+            <span class="num">2</span>
+            <h3>Согласуем текст</h3>
+          </div>
           <p>Пришлю черновой текст, два круга правок включены</p>
         </div>
         <div class="step">
-          <span class="num">3</span>
-          <h3>Выберете демо</h3>
+          <div class="step-head">
+            <span class="num">3</span>
+            <h3>Выберете демо</h3>
+          </div>
           <p>Фрагмент с этой музыкой и голосом на одобрение</p>
         </div>
         <div class="step">
-          <span class="num">4</span>
-          <h3>Получите песню</h3>
+          <div class="step-head">
+            <span class="num">4</span>
+            <h3>Получите песню</h3>
+          </div>
           <p>Файл mp3 полного звучания — на день праздника</p>
         </div>
       </div>
@@ -112,3 +127,4 @@ description: "Персональные песни-поздравления на 
   <p>Заказы и вопросы — в сообщениях объявления на Авито. Напишите, кому песня и какой повод, — обсудим историю, стиль и сроки.</p>
   <p><a class="btn btn-primary" href="{{ site.avitoAd }}" target="_blank" rel="noopener">Написать на Авито</a></p>
 </section>
+</div>

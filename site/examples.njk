@@ -2,34 +2,49 @@
 layout: base.njk
 title: Примеры песен
 description: "Примеры персональных песен: послушайте фрагменты и прочитайте тексты песен, написанных по историям заказчиков"
+mainClass: main-examples
 ---
-<section class="section examples-page">
+
+<!-- шапка как на главной: фото-полоса без container (скроллбар не даёт
+     overflow), заголовок -- в рамке поверх фото -->
+<div class="page-hero">
+  <img class="page-hero-img" src="/assets/img/examples-hero.webp" alt="" width="1600" height="672">
+  <div class="page-hero-frame">
     <h1>Примеры песен</h1>
     <p class="section-note">Послушайте песни и откройте текст, если хотите следить за словами. Все примеры созданы по историям заказчиков.</p>
-    <div class="examples-list">
-      {%- for song in songs.all %}
-      <article class="example-card" id="{{ song.id }}">
-        <div class="example-card-head">
-          <div>
-            <h2>{{ song.title }}</h2>
-            <p class="example-who">{{ song.who }}</p>
-          </div>
-          <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
-            {% icon "play", 18 %}
-          </button>
+  </div>
+</div>
+
+<div class="container">
+<section class="section">
+  <div class="examples-filters" data-examples-filters aria-label="Категории песен">
+    <button class="filter-chip is-active" data-occasion="" aria-pressed="true">Все поводы</button>
+    {%- for song in songs.all | uniqBy("who") %}
+    <button class="filter-chip" data-occasion="{{ song.who }}" aria-pressed="false">{{ song.who }}</button>
+    {%- endfor %}
+  </div>
+  <div class="examples-list" data-examples-list data-queue-scope="examples">
+    {%- for song in songs.all %}
+    <article class="example-card" id="{{ song.id }}" data-occasion="{{ song.who }}">
+      <div class="example-card-head">
+        <img class="example-cover" src="{{ song.cover or "/assets/img/default-cover.svg" }}" alt="" width="56" height="56">
+        <div>
+          <h2>{{ song.title }}</h2>
+          <p class="example-who">{{ song.who }}</p>
         </div>
-        <p class="muted">Фрагмент с {{ song.startLabel }}</p>
-        <details class="lyrics-details" name="lyrics">
-          <summary>Текст песни</summary>
-          <div class="lyrics">
-            {%- for line in song.sync %}
-            {%- if line.gap %}<br>{% endif -%}
-            {{ line.text }}<br>
-            {%- endfor %}
-          </div>
-        </details>
-      </article>
-      {%- endfor %}
-    </div>
-    <p class="examples-back"><a class="btn-text" href="/">На главную</a></p>
-  </section>
+        <button class="play" data-audio="{{ song.audio }}" data-start="{{ song.fragmentStart }}" aria-label="Послушать фрагмент: {{ song.title }}" aria-pressed="false">
+          {% icon "play", 18 %}
+        </button>
+      </div>
+      <p class="muted">Фрагмент с {{ song.startLabel }}</p>
+      <details class="lyrics-details" name="lyrics">
+        <summary>Текст песни</summary>
+        <button class="copy-btn" data-copy-lyrics aria-label="Скопировать текст песни">{% icon "link", 14 %} Скопировать</button>
+        <div class="lyrics">{{ song.lyrics }}</div>
+      </details>
+    </article>
+    {%- endfor %}
+  </div>
+  <p class="examples-back"><a class="btn-text" href="/">На главную</a></p>
+</section>
+</div>

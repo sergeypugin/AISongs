@@ -1,21 +1,12 @@
 ---
 title: Страница не найдена
 layout: base.njk
-permalink: /error.html
+permalink: /404.html
 description: Страница не найдена
 noindex: true
 ---
 
-<section class="hero error-page">
-  <div class="hero-text">
-    <h1>Такой страницы нет</h1>
-    <p class="lead">Похоже, адрес устарел или в нём опечатка. Зато песня по вашей истории ещё никого не подводила.</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="/">На главную</a>
-      <a class="btn-text" href="/examples/">Послушать примеры</a>
-    </div>
-  </div>
-</section>
+{% include "error-body.njk" %}
 
 <script>
   // Статический хостинг отдаёт эту страницу по любому несуществующему пути,
@@ -26,7 +17,7 @@ noindex: true
   // зациклится и страница будет бесконечно перезагружаться
   (function () {
     var path = window.location.pathname;
-    if (path !== "/error.html" && path !== "/" && !path.endsWith(".html")) {
+    if (path !== "/404.html" && path !== "/" && !path.endsWith(".html")) {
       var key = "error-try:" + path;
       var firstVisit = true;
       try {

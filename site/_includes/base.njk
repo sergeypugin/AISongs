@@ -5,7 +5,7 @@
 </head>
 <body>
   {% include "header.njk" %}
-  <main class="container">
+  <main class="{{ mainClass or "container" }}">
     {%- if prose %}
     <div class="prose">
       {{ content | safe }}
