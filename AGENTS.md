@@ -31,14 +31,14 @@
 
 ### Шаблоны
 
-- страницы: [site/index.njk](site/index.njk), [site/examples.njk](site/examples.njk), [site/oferta.md](site/oferta.md), [site/error.njk](site/error.njk)
+- страницы: [site/index.njk](site/index.njk), [site/examples.njk](site/examples.njk), [site/oferta.md](site/oferta.md), [site/404.njk](site/404.njk) (кастомная 404: /404.html -- её подхватывают и хостинги, и `npx serve` локально)
 - общий каркас -- [site/_includes/base.njk](site/_includes/base.njk) (head, header, footer), чат главной -- [site/_includes/chat.njk](site/_includes/chat.njk)
 - плеер (плавающая панель, songs-data) -- целиком в [site/_includes/player.njk](site/_includes/player.njk), подключается одной строкой из base.njk
 - общие иконки -- svg-файлы в [site/_includes/icons/](site/_includes/icons/), вывод шорткодом `{% icon "play", 18 %}` из [eleventy.config.js](eleventy.config.js)
 
 ### Стили
 
-- каталог [site/assets/css/](site/assets/css/): [tokens.css](site/assets/css/tokens.css) -- единственный источник цветов; [base.css](site/assets/css/base.css) -- каркас; [blocks.css](site/assets/css/blocks.css) -- блоки; [chat.css](site/assets/css/chat.css) -- чат; плеер -- четырьмя слоями: [player.css](site/assets/css/player.css) (каркас панели, морф, тост), [player-bar.css](site/assets/css/player-bar.css) (бар), [player-window.css](site/assets/css/player-window.css) (каркас окна, контроли), [player-stage.css](site/assets/css/player-stage.css) (обложка, текст, очередь); [fonts.css](site/assets/css/fonts.css)
+- каталог [site/assets/css/](site/assets/css/): [tokens.css](site/assets/css/tokens.css) -- единственный источник цветов; [base.css](site/assets/css/base.css) -- каркас; блоки -- [hero.css](site/assets/css/hero.css) (шапки и 404), [buttons.css](site/assets/css/buttons.css), [cards.css](site/assets/css/cards.css) (карточка, лента, play), [order.css](site/assets/css/order.css) (шаги заказа), [examples.css](site/assets/css/examples.css), [prose.css](site/assets/css/prose.css) (оферта); [chat.css](site/assets/css/chat.css) -- чат; плеер -- четырьмя слоями: [player.css](site/assets/css/player.css) (каркас панели, морф, тост), [player-bar.css](site/assets/css/player-bar.css) (бар), [player-window.css](site/assets/css/player-window.css) (каркас окна, контроли), [player-stage.css](site/assets/css/player-stage.css) (обложка, текст, очередь); [fonts.css](site/assets/css/fonts.css)
 - в вёрстке цветов хардкодить нельзя, только `var(--...)` из tokens.css -- правило гоняет stylelint: color-no-hex плюс запрет rgb/hsl вне tokens.css, производные оттенки -- через color-mix от токенов
 - тени и полупрозрачные подложки -- тоже токены: `--shadow-*`, `--bg-glass`, `--sheen`, `--eq-backdrop`, `--mask-solid`
 

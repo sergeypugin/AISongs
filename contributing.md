@@ -17,7 +17,7 @@
 - `dist/` -- готовый сайт, создаётся сборкой, в git не хранится
 
 > [!important]
-> Об URL: Eleventy по умолчанию собирает страницу `name.njk` в `name/index.html`, доступную по `/name/`. У оферты в [site/oferta.md](site/oferta.md) явно задан `permalink: /oferta.html`, поэтому ссылка ведёт на `/oferta.html`. Для нестандартного URL задавайте permalink явно; он нужен не только для `error.njk`.
+> Об URL: Eleventy по умолчанию собирает страницу `name.njk` в `name/index.html`, доступную по `/name/`. У оферты в [site/oferta.md](site/oferta.md) явно задан `permalink: /oferta.html`, поэтому ссылка ведёт на `/oferta.html`. Для нестандартного URL задавайте permalink явно; он нужен, например, странице 404 ([site/404.njk](site/404.njk)).
 
 ## Разовая установка
 

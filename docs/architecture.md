@@ -104,6 +104,9 @@ CI -- [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml), две 
 - события: `song-audio-start`/`song-audio-stop` на document, имена -- в [constants.ts](../src/shared/constants.ts), источник -- [core.ts](../src/player/core.ts), слушатель -- [ribbon.ts](../src/ui/ribbon.ts)
 - константы: размеры панели и обложки собраны в [constants.ts](../src/shared/constants.ts); в css они попадают переменными -- геометрию панели выставляет [position.ts](../src/player/position.ts), размер обложки [cover.ts](../src/player/cover.ts), мобильная ветка css включается классом is-mobile, который ставит [shell.ts](../src/player/shell.ts) по строке `MOBILE_QUERY`. Заводить px-дубли констант в css нельзя
 - состояния плеера: класс is-mobile на панели переключает мобильную ветку в player.css, player-window.css и player-stage.css -- media query в css не дублируется
+- очередь плеера по контексту запуска: на контейнере ставится `data-queue-scope` -- `ribbon` ([site/index.njk](../site/index.njk)), `examples` ([site/examples.njk](../site/examples.njk)), `chat` ([site/_includes/chat.njk](../site/_includes/chat.njk)); при запуске трека [shell.ts](../src/player/shell.ts) передаёт в setQueue видимые чипы/карточки scope в порядке каталога -- очереди «фильтр examples -> категория» и «чат -> одна песня» получаются сами
+- фильтр examples прячет чужие карточки только через hidden/display:none и не удаляет их из DOM: состав очереди читается из DOM в момент клика, поэтому спрятанная карточка не должна попадать в выборку (is-connected плюс видимость); фильтры не должны перерисовывать ленту заменой узлов
+- инлайн-скрипт в [site/404.njk](../site/404.njk) -- осознанное исключение из правила «клиентский код только в src/»: редирект со страниц ошибок нужен до загрузки бандлов, а 404.html отдаётся хостингом по любому пути
 
 ## Типы
 
